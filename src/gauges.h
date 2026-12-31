@@ -143,7 +143,8 @@ void drawGauges(Vehicle v, float w) {
         alignas(16) float cap[4] = {}, level[4] = {};
         vh::invoke<void>(0x9D3825FF88C2ACF0ull, v, cap, level);
         r.fuel = std::isfinite(cap[0]) && std::isfinite(level[0]) && cap[0] > 0 && level[0] >= 0 ? std::min(1.f, level[0] / cap[0]) : -1;
-        r.health = std::clamp(VEHICLE::GET_VEHICLE_ENGINE_HEALTH(v) / 1000, 0.f, 1.f);
+        const float health = VEHICLE::GET_VEHICLE_ENGINE_HEALTH(v);  // 1 is a whole engine here, not 1000 as in GTA V
+        r.health = std::isfinite(health) ? std::clamp(health, 0.f, 1.f) : 1;
         const int hour = CLOCK::GET_CLOCK_HOURS();
         r.night = hour >= 20 || hour < 6;
     }

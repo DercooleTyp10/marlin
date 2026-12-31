@@ -71,7 +71,7 @@ struct Face {
     std::vector<Bar> bars;
     std::vector<Seven> sevens;
     std::vector<Lamp> lamps;
-    Part glyph[2][2][14] = {}, hub = {}, smallHub = {}, lamp[4] = {};  // [small][red]
+    Part glyph[2][2][14] = {}, hub = {}, smallHub = {}, lamp[5] = {};  // [small][red]
     float glyphH[2] = {};
     bool night = false;
 };
@@ -733,6 +733,10 @@ inline void Painter::sprites(G::Bitmap& b, float top) {
     const char* chars = "0123456789RNPD";
     const float s = c.scale;
     float y = top;
+    g->SetCompositingMode(G::CompositingModeSourceCopy);  // the housing's shadow ends here
+    G::SolidBrush none(G::Color(0, 0, 0, 0));
+    g->FillRectangle(&none, 0.f, std::ceil(out.height) + 1, 4000.f, 4000.f);
+    g->SetCompositingMode(G::CompositingModeSourceOver);
     const bool lcd = l.layout == SCREEN;
     for (int small = 0; small < 2; small++) {
         const float h = small ? 22.f : 38.f;  // the cell; the numeral is 78% of it
@@ -765,8 +769,8 @@ inline void Painter::sprites(G::Bitmap& b, float top) {
         x += 2 * r + 8;
     };
     hub(12, &out.hub), hub(6, &out.smallHub);
-    const uint32_t lampInk[] = {0xFFB020, 0xFFB020, 0xFF4136, 0xFF3B30};
-    for (int i = 0; i < 4; i++) {
+    const uint32_t lampInk[] = {0xFFB020, 0xFFB020, 0xFF4136, 0xFF3B30, 0xFF4136};  // the last: the engine, about to fail
+    for (int i = 0; i < 5; i++) {
         const float cx = x + 9, cy = y + 13;
         disc(cx, cy, 8.5f, lampInk[i], .20f);
         G::Pen p(col(lampInk[i]), 1.5f);
@@ -774,7 +778,7 @@ inline void Painter::sprites(G::Bitmap& b, float top) {
         if (i == 0) {  // a pump
             g->DrawRectangle(&p, cx - 4.5f, cy - 4.5f, 6.f, 9.f), g->FillRectangle(&f, cx - 3.f, cy - 3.f, 3.f, 2.6f);
             g->DrawLine(&p, cx + 1.5f, cy + 1, cx + 3.6f, cy + 1), g->DrawLine(&p, cx + 3.6f, cy + 3, cx + 3.6f, cy - 2.6f);
-        } else if (i == 1) {  // an engine
+        } else if (i == 1 || i == 4) {  // an engine
             G::PointF q[] = {{cx - 5, cy - 1.5f}, {cx - 3, cy - 1.5f}, {cx - 3, cy - 3.2f}, {cx + 2, cy - 3.2f}, {cx + 3.6f, cy - 1.2f}, {cx + 5.4f, cy - 1.2f}, {cx + 5.4f, cy + 3.4f}, {cx - 2, cy + 3.4f}, {cx - 3.4f, cy + 2}, {cx - 5, cy + 2}};
             g->DrawPolygon(&p, q, 10), g->DrawLine(&p, cx - 1.6f, cy - 5, cx + 1.6f, cy - 5);
         } else if (i == 2) {
@@ -930,7 +934,7 @@ inline void live(const Face& f, const Live& v, Out& o) {
             o.part(p, d.x - r, d.y - r, 2 * r, 2 * r, 1);
         }
     }
-    const bool on[] = {v.fuel < .12f, v.health < .45f, v.handbrake, v.flash};
-    for (const Lamp& l : f.lamps) if (on[l.what]) o.part(f.lamp[l.what], l.x - 9, l.y - 9, 18, 18, 1);
+    const bool on[] = {v.fuel < .12f, v.health < .6f, v.handbrake, v.flash};
+    for (const Lamp& l : f.lamps) if (on[l.what]) o.part(f.lamp[l.what == 1 && v.health < .25f ? 4 : l.what], l.x - 9, l.y - 9, 18, 18, 1);
 }
 }  // namespace dash
