@@ -30,13 +30,21 @@ Marlin is for **story mode only**.
 ## Install
 
 1. Install ViceHook.
-2. Download `Marlin.zip` from the [latest release](https://github.com/DercooleTyp10/marlin/releases/latest). It is ready to use; nothing has to be compiled.
+2. Download `Marlin-…-Windows-x64.zip` from the [latest release](https://github.com/DercooleTyp10/marlin/releases/latest). It is ready to use; nothing has to be compiled.
 3. Unzip it into the `mods` folder next to ViceHook, so that `Marlin.asi` is directly in `mods`. In the VODKA launcher, switch on ViceHook and Marlin under **Mods**.
 4. Start the story and press **F4**.
 
 With Kerosene running too, Marlin opens on **F1** instead, because Kerosene uses F4.
 
 **Back up your save first.** Money, attachments and changes to your own vehicles can end up in it.
+
+### Check a download
+
+Each release has a `SHA256SUMS.txt`. In PowerShell, this should print the value listed there for the file:
+
+```powershell
+(Get-FileHash .\Marlin-v1.4.1-Windows-x64.zip).Hash.ToLower()
+```
 
 ## Keys
 
@@ -72,7 +80,7 @@ pip install ziglang==0.17.1
 ./build.sh
 ```
 
-This writes `Marlin.asi`. Set `VH` if ViceHook's source is somewhere else.
+This writes `Marlin.asi`. Set `VH` if ViceHook's source is somewhere else. The `Corresponding-Source` zip of a release already has ViceHook's part in it, so there you only need the last two commands.
 
 ## Source
 
@@ -84,7 +92,7 @@ This writes `Marlin.asi`. Set `VH` if ViceHook's source is somewhere else.
 | `src/shop.h` | Mod shop and weapon attachments |
 | `src/pages.h` | The menu's pages |
 | `src/data.h`, `parts.h`, `attachments.inc` | Generated name and part tables |
-| `tools/` | Scripts that generate `data.h` and `parts.h` |
+| `tools/` | Scripts that generate `data.h`, `parts.h` and the release notes |
 | `package/` | The readme shipped with a release |
 
 ## Contributing

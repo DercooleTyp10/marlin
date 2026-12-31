@@ -15,4 +15,4 @@ Bug reports and pull requests are welcome.
 
 **Out of scope:** anything for online play, and game files or code copied from the game.
 
-**Releasing:** raise `kVersion` in `src/marlin.cpp`, the first line of `package/README.txt` and the changelog, then push a tag such as `v1.4.1`, or publish a release with that tag on GitHub. The files are built and added to it automatically.
+**Releasing:** raise `kVersion` in `src/marlin.cpp`, the first line of `package/README.txt` and the changelog, then push a tag such as `v1.4.1`, or publish a release with that tag on GitHub. The files, checksums and notes are built and added automatically. To fill a release again, run the Build workflow with its tag.

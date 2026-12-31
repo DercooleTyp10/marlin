@@ -1,30 +1,71 @@
 # Changelog
 
+All versions of Marlin, newest first. 1.4.1 is the first one published on GitHub.
+
 ## 1.4.1 - 2026-12-31
 
-- My vehicles also lists parked cars, read from the garage of whoever you play. 1.4 only found those out in the world.
+**Fixed**
+
+- My vehicles lists your parked cars too. 1.4 only found the ones out in the world, usually one each for Jason and Lucia.
+
+**Changed**
+
+- The list shows the cars of whoever you play, like the ScooterBros app, with the current one at the top.
+- Cars in a garage say "Parked" instead of "Not out".
 
 ## 1.4 - 2026-12-31
 
-- My vehicles finds your cars by itself. None has to be driven first.
-- Wrecked cars are marked, and requested as repaired.
+**Added**
+
+- My vehicles finds your cars by itself. None has to be driven once first.
+- Each car shows whose it is and whether it is wrecked. Wrecked ones are requested as repaired.
+
+**Changed**
+
+- Boats and aircraft are left out of the list, like in the app.
+- Call my vehicle works right away: without a last car, it takes one of whoever you play.
 
 ## 1.3 - 2026-12-31
 
-- Call my vehicle sends a ScooterBros delivery request, for $1 and without daily credits.
+**Added**
+
+- Call my vehicle sends the same request as the ScooterBros app, so the real car is driven to you. It asks for $1 and leaves the daily credits alone.
+- My vehicles > How it comes: Delivered, or At once to have it put beside you.
+- Messages for when a delivery is on its way, has arrived or can't come.
 
 ## 1.2 - 2026-12-31
 
-- Mod shop, weapon attachments and a manual gearbox.
-- Speedometer on the minimap, with a speed limit sign.
-- Call my vehicle.
-- Search stays inside the list you are in.
+**Added**
+
+- Mod shop: every part for the vehicle you are in, full upgrades, and a way back to how it was.
+- Weapon attachments and finishes.
+- Gearbox: shift by hand with keys or a pad.
+- Speed limit sign, estimated from the kind of road.
+- Call my vehicle and My vehicles, for cars you have driven once.
+
+**Changed**
+
+- The speedometer sits on the minimap; its place, size and look can be changed.
+- Search stays inside the list you are in. In the main menu it finds options.
 
 ## 1.1 - 2026-12-31
 
-- Any amount of money instead of a fixed one.
-- Characters, bodyguards, objects, sandbox and more.
+**Added**
+
+- Money: any amount, for the wallet, BuckMe or the stash.
+- Characters: become or spawn anyone, with bodyguards, animations, clothes and outfits.
+- Objects: place, carry and throw things.
+- Sandbox: shockwave, black hole, car cannon, riot and more.
+- Garage for saved vehicles, weapon loadouts, items, and auto drive.
+- Doors, colours, license plate, radio and boost for vehicles.
+- Free camera, info line, night vision and other overlays.
+- Rename and remove for your own lists.
+
+**Changed**
+
+- The fixed "Add $250,000" is gone; Money replaces it.
 
 ## 1.0 - 2026-12-31
 
-- First version.
+- First version: player, vehicle, weapon, teleport and world options in one small menu.
+- Search, favourites, hotkeys, saved spots, pictures and controller support.
