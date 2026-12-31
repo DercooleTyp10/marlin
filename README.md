@@ -110,6 +110,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in [CHANGELOG.md](CHA
 
 ## Credits and license
 
-Marlin is [MIT licensed](LICENSE). It stands on ViceHook by Ethan Aldrich, Kerosene by ACDevkit and contributors, GTA VI Landmarks Data by gtadb.org, and open typefaces in the gauges. Details are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Marlin is [MIT licensed](LICENSE). It stands on ViceHook by Ethan Aldrich, GTA VI Landmarks Data by gtadb.org, and open typefaces in the gauges. Details are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. No game files are included.
