@@ -21,6 +21,7 @@ struct Box {
     uint8_t* t = nullptr;       // the gearbox
     uint8_t* engine = nullptr;
     int count = 0, first = 0, reverse = -1, lo = 0, hi = 0;
+    int clutch = 0;             // the kind of clutch it has
     bool ours = false;          // its limits are Marlin's
     int top() const { return count - first; }
 } g_box;
@@ -34,6 +35,7 @@ ULONGLONG g_clutchUntil = 0, g_refusedAt = 0;
 std::string g_gearText;         // what the speedometer shows: "3", "R", "N", empty without a gearbox
 float g_revs = 0;               // 0 to 1, of the red line
 const char* g_boxWhy = "";
+constexpr int kNoClutch = 3;    // a kind the game has: nothing passes through, and the engine turns by itself
 const int kShiftMs[] = {0, 90, 220};
 template <class T> T& at(uint8_t* p, size_t o) { return *reinterpret_cast<T*>(p + o); }
 
@@ -76,7 +78,7 @@ void giveBoxBack() {
     if (!g_box.ours) return;
     g_box.ours = false;
     if (!sameBox()) return;
-    at<int>(g_box.t, 0xdc) = g_box.lo, at<int>(g_box.t, 0xd8) = g_box.hi;
+    at<int>(g_box.t, 0xdc) = g_box.lo, at<int>(g_box.t, 0xd8) = g_box.hi, at<int>(g_box.t, 0x50) = g_box.clutch;
     at<float>(g_box.t, 0x58) = at<float>(g_box.t, 0x60) = 1.f, at<uint8_t>(g_box.t, 0x6c) = 0;
 }
 bool mountBox(Vehicle v) {
@@ -90,9 +92,9 @@ bool mountBox(Vehicle v) {
     uint8_t *trans = component(0x5056860, b.ecs), *drive = component(0x50572a0, b.ecs), probe[0x100];
     if (!sane(trans) || !sane(drive) || !memRead(trans + 0x10, probe, sizeof probe) || !memRead(drive + 0xf0, &b.engine, 8) || !sane(b.engine) || !memRead(b.engine, probe, 0x80)) return false;
     b.t = trans + 0x10;
-    b.count = at<int>(b.t, 0xd4), b.first = at<int>(b.t, 0xe8), b.reverse = at<int>(b.t, 0xe4), b.lo = at<int>(b.t, 0xdc), b.hi = at<int>(b.t, 0xd8);
+    b.count = at<int>(b.t, 0xd4), b.first = at<int>(b.t, 0xe8), b.reverse = at<int>(b.t, 0xe4), b.lo = at<int>(b.t, 0xdc), b.hi = at<int>(b.t, 0xd8), b.clutch = at<int>(b.t, 0x50);
     uint8_t* ratios = at<uint8_t*>(b.t, 0x28);
-    if (b.count < 1 || b.count > 16 || b.first < 0 || b.first >= b.count || b.reverse < -1 || b.reverse >= b.first || !sane(ratios) || !memRead(ratios, probe, size_t(b.count) * 4)) return false;
+    if (b.count < 1 || b.count > 16 || b.first < 0 || b.first >= b.count || b.reverse < -1 || b.reverse >= b.first || !sane(ratios) || b.clutch < 0 || b.clutch > 4 || !memRead(ratios, probe, size_t(b.count) * 4)) return false;
     if (at<uint8_t>(b.t, 0xf5) || b.top() < 2) return g_boxWhy = "This one has a single gear", false;
     g_box = b, g_boxWhy = "";
     g_gear = g_beforeN = std::clamp(at<int>(b.t, 0xc4) - b.first + 1, 1, b.top()), g_restN = false, g_perSpeed = 0;
@@ -171,7 +173,7 @@ void tickBox(Vehicle v) {
     }
     g_gearText = g_gear ? std::to_string(g_gear) : "N";
     if (g_gear != was && kShiftMs[S.shiftTime]) g_clutchUntil = now + ULONGLONG(kShiftMs[S.shiftTime]);
-    const int held = std::max(1, g_gear), want = g_box.first + held - 1;  // neutral is an open clutch, not a gear
+    const int held = std::max(1, g_gear), want = g_box.first + held - 1;  // neutral is not a gear, but no clutch
     const float effective = ratioOf(held) * at<float>(t, 0x78);
     if (!std::isfinite(effective) || effective < 0.0001f || effective > 1000.f) return giveBoxBack();
     g_box.ours = true;
@@ -183,6 +185,12 @@ void tickBox(Vehicle v) {
     else if (now - closed > 600 && speed > 6 && ratioOf(held) > .01f) g_perSpeed = rpm / speed / ratioOf(held);
     if (cur != want || at<int>(t, 0xcc) != want) at<int>(t, 0xc4) = at<int>(t, 0xcc) = want, at<float>(t, 0x70) = 0.f, at<float>(t, 0x84) = effective, wasOpen = true;
     if (open || wasOpen) at<float>(t, 0x58) = at<float>(t, 0x60) = open ? 0.f : 1.f, at<uint8_t>(t, 0x6c) = open;
+    // The game closes a clutch that is only opened by itself, within the frame: in neutral there is none.
+    const int clutch = g_gear ? g_box.clutch : kNoClutch;
+    if (at<int>(t, 0x50) != clutch) {
+        at<int>(t, 0x50) = clutch;
+        if (g_gear) at<uint8_t>(t, 0x6c) = 1;  // it takes hold slipping, and the game locks it
+    }
     wasOpen = open;
 }
 
