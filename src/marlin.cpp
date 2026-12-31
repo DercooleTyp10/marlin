@@ -119,7 +119,8 @@ struct State {
     bool guardGod, everyoneIgnores, field, hole, carGun, meteors, riot, flee, noCops;
     bool freecam, speedo = true, info, dot, espPeds, espCars, thermal, night;
     int mph, rain, wind;
-    bool limit = true, gearStop = true;
+    bool limit = true;
+    int stopGear = 0;  // when the car stands, on Manual: neutral, first, or as it was
     int speedAt, speedLook, mapSize, speedSize = 1;  // the speedometer
     int speedShow = 2, dashAt, dashLook, dashSize = 1;  // the gauges
     int callAtOnce;
@@ -1127,7 +1128,7 @@ void use(Row r) {  // a copy: an action may rebuild the page its row is on
 void resetAll() {
     for (size_t i = FIXED; i < g_pages.size(); i++)
         for (Row& r : g_pages[i].rows) {
-            if (r.kind == TOGGLE && r.on != &S.enter && r.on != &S.replace && r.on != &S.pictures && r.on != &S.remember && r.on != &S.guardGod && r.on != &S.limit && r.on != &S.gearStop) flip(r, false);
+            if (r.kind == TOGGLE && r.on != &S.enter && r.on != &S.replace && r.on != &S.pictures && r.on != &S.remember && r.on != &S.guardGod && r.on != &S.limit) flip(r, false);
             for (int* c : {&S.run, &S.power, &S.weather, &S.slow, &S.traffic, &S.peds, &S.gravity, &S.regen, &S.gun, &S.rain, &S.wind, &S.manual})
                 if (r.kind == CHOICE && r.at == c && *c) { *c = 0; if (r.picked) r.picked(0); }
         }
@@ -1238,7 +1239,7 @@ void load() {
             if (it == set.end()) continue;
             // Preferences always come back; what changes the game only with Remember switches on.
             const bool pref = !r.id.compare(0, 9, "Settings/") || r.on == &S.enter || r.on == &S.replace || r.at == &S.flySpeed || r.on == &S.guardGod || r.at == &S.guardCount || r.at == &S.guardGun ||
-                              r.at == &S.itemCount || r.at == &S.reach || r.at == &S.driveSpeed || r.at == &S.mph || r.on == &S.speedo || r.on == &S.limit || r.on == &S.gearStop || r.at == &S.speedAt || r.at == &S.speedLook || r.at == &S.mapSize ||
+                              r.at == &S.itemCount || r.at == &S.reach || r.at == &S.driveSpeed || r.at == &S.mph || r.on == &S.speedo || r.on == &S.limit || r.at == &S.stopGear || r.at == &S.speedAt || r.at == &S.speedLook || r.at == &S.mapSize ||
                               r.at == &S.speedShow || r.at == &S.dashAt || r.at == &S.dashLook || r.at == &S.dashSize || r.at == &S.speedSize || r.at == &S.shiftTime || r.at == &S.padShift;
             if (!pref && !remember) continue;
             if (r.kind == TOGGLE) { *r.on = it->second != 0; if (*r.on && r.toggled) r.toggled(true); }

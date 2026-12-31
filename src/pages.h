@@ -360,12 +360,13 @@ int gearboxPage() {
     });
     return addPage("Gearbox", {
         std::move(mode),
-        keyRow("Key to shift up", "Gearbox/Shift up"), keyRow("Key to shift down", "Gearbox/Shift down"),
+        keyRow("Key to shift up", "Gearbox/Shift up"), keyRow("Key to shift down", "Gearbox/Shift down"), keyRow("Key for neutral", "Gearbox/Neutral"),
         choice("On a pad", "", &S.padShift, {"Off", "Right and left stick click"}),
         choice("Shift time", "How long the clutch is open while a gear changes.", &S.shiftTime, {"None", "Quick", "Slow"}),
-        toggle("First gear when you stop", "Off: you change down yourself, or pull away in a high gear.", &S.gearStop),
+        choice("When you stop", "In neutral, the gas pulls away in first. Holding the brake still backs up.", &S.stopGear, {"Neutral", "First gear", "Stay in gear"}),
         head("By hand"),
-        action("Shift up", "", [] { shift(1); }), action("Shift down", "Refused when the engine would turn too fast.", [] { shift(-1); }),
+        action("Shift up", "", [] { shift(1); }), action("Shift down", "Below first is neutral. Refused when the engine would turn too fast.", [] { shift(-1); }),
+        action("Neutral", "From any gear. Again, or shifting up, puts it back in a gear that fits the speed.", neutral),
     });
 }
 void rebuildOwned() {

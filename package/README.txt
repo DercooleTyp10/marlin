@@ -8,7 +8,7 @@ KEYS
   F4               open / close (RB + d-pad Left on a pad)
   Arrows, numpad   move and change values;  Enter select;  Backspace back;  Esc close
   Tab              search: inside vehicles, places, items, parts... only that list, elsewhere the options
-  Page Up / Down   change gear, once Gearbox is on Manual (other keys: Vehicle > Gearbox)
+  Page Up / Down   change gear, below first is neutral, once Gearbox is on Manual (other keys: Vehicle > Gearbox)
   Y                keep the selected row under Favourites
   H, then a key    give the row a hotkey (H, Backspace removes it)
   R / Delete       rename / remove a saved spot, vehicle, loadout or outfit

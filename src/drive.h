@@ -24,10 +24,14 @@ struct Box {
     bool ours = false;          // its limits are Marlin's
     int top() const { return count - first; }
 } g_box;
-int g_gear = 1;                 // the gear asked for, 1 the first forward one
+int g_gear = 1;                 // the gear asked for, 1 the first forward one, 0 neutral
+bool g_restN = false;           // neutral because the car stands: the gas puts it in first
+bool g_askN = false;            // the key for neutral
+int g_beforeN = 1;
+float g_perSpeed = 0;           // the engine's speed for each m/s, before the gear's ratio; learned while driving
 int g_shiftAsk = 0;             // presses not dealt with yet
 ULONGLONG g_clutchUntil = 0, g_refusedAt = 0;
-std::string g_gearText;         // what the speedometer shows: "3", "R", empty without a gearbox
+std::string g_gearText;         // what the speedometer shows: "3", "R", "N", empty without a gearbox
 float g_revs = 0;               // 0 to 1, of the red line
 const char* g_boxWhy = "";
 const int kShiftMs[] = {0, 90, 220};
@@ -91,10 +95,21 @@ bool mountBox(Vehicle v) {
     if (b.count < 1 || b.count > 16 || b.first < 0 || b.first >= b.count || b.reverse < -1 || b.reverse >= b.first || !sane(ratios) || !memRead(ratios, probe, size_t(b.count) * 4)) return false;
     if (at<uint8_t>(b.t, 0xf5) || b.top() < 2) return g_boxWhy = "This one has a single gear", false;
     g_box = b, g_boxWhy = "";
-    g_gear = std::clamp(at<int>(b.t, 0xc4) - b.first + 1, 1, b.top());
+    g_gear = g_beforeN = std::clamp(at<int>(b.t, 0xc4) - b.first + 1, 1, b.top()), g_restN = false, g_perSpeed = 0;
     return true;
 }
 float ratioOf(int gear) { return at<float>(at<uint8_t*>(g_box.t, 0x28), size_t(g_box.first + gear - 1) * 4); }
+// Out of neutral on the move: the lowest gear the engine can take.
+int gearFor(float speed, float red) {
+    if (speed < 4) return 1;
+    if (g_perSpeed <= 0) return std::clamp(g_beforeN, 1, g_box.top());
+    for (int g = 1; g < g_box.top(); g++) if (g_perSpeed * speed * ratioOf(g) < red * .85f) return g;
+    return g_box.top();
+}
+void neutral() {
+    if (S.manual) g_askN = true;
+    else if (g_open) say("Set Shifting to Manual first");
+}
 void shift(int by) {
     if (S.manual) g_shiftAsk += by;
     else if (g_open) say("Set Shifting to Manual first");
@@ -105,7 +120,7 @@ void tickBox(Vehicle v) {
     static Vehicle tried;
     const ULONGLONG now = GetTickCount64();
     if (!v.valid() || !S.manual) {
-        giveBoxBack(), g_box = Box{}, tried = Vehicle{}, g_gearText.clear(), g_shiftAsk = 0;
+        giveBoxBack(), g_box = Box{}, tried = Vehicle{}, g_gearText.clear(), g_shiftAsk = 0, g_askN = false;
         return;
     }
     if (v != g_box.v || !sameBox()) {
@@ -113,7 +128,7 @@ void tickBox(Vehicle v) {
         if (v == tried && now < next) return;
         tried = v, next = now + 1500;
         if (!mountBox(v)) {
-            if (g_shiftAsk) g_shiftAsk = 0, say(g_boxWhy);
+            if (g_shiftAsk || g_askN) g_shiftAsk = 0, g_askN = false, say(g_boxWhy);
             return;
         }
     }
@@ -122,34 +137,50 @@ void tickBox(Vehicle v) {
     const float rpm = at<float>(g_box.engine, 0x34), red = at<float>(g_box.engine, 0x70);
     g_revs = red > 10 && rpm >= 0 ? std::clamp(rpm / red, 0.f, 1.1f) : 0;
     const bool back = cur == g_box.reverse && g_box.reverse >= 0;
-    g_gearText = back ? "R" : std::to_string(g_gear);
-    if (VEHICLE::GET_PED_IN_VEHICLE_SEAT(v, -1) != me()) return giveBoxBack(), void(g_shiftAsk = 0);
     const float speed = ENTITY::GET_ENTITY_SPEED(v);
+    if (VEHICLE::GET_PED_IN_VEHICLE_SEAT(v, -1) != me()) return giveBoxBack(), g_gearText.clear(), g_askN = false, void(g_shiftAsk = 0);
     VhPad pad{};
     getPadState(&pad);
     const bool gas = keyDown('W') || pad.rightTrigger > 40, brake = keyDown('S') || pad.leftTrigger > 40;
-    // Backing up is the game's: it picks reverse by itself once the vehicle stands.
-    if (back || (speed < 1.5f && brake && !gas)) {
-        giveBoxBack(), g_gear = 1, g_shiftAsk = 0;
+    // Backing up is the game's: it picks reverse by itself once the vehicle stands. It rests in reverse too, without
+    // anyone asking for it: that is not backing up.
+    if ((back && speed > 1.f) || (speed < 1.5f && brake && !gas)) {
+        giveBoxBack(), g_shiftAsk = 0, g_askN = false;
+        if (g_gear) g_gear = 1;
+        g_gearText = back ? "R" : g_gear ? "1" : "N";
         return;
     }
-    if (S.gearStop && speed < 2.5f && !g_shiftAsk) g_gear = 1;
+    if (!g_shiftAsk && !g_askN) {
+        if (g_gear && speed < 1.f && !gas && S.stopGear == 0) g_gear = 0, g_restN = true;
+        else if (g_gear > 1 && speed < 2.5f && S.stopGear == 1) g_gear = 1;
+        if (!g_gear && g_restN && gas) g_gear = speed < 4 ? 1 : gearFor(speed, red), g_restN = false;
+    }
     const int was = g_gear;
-    for (; g_shiftAsk > 0; g_shiftAsk--) g_gear = std::min(g_gear + 1, g_box.top());
+    if (g_askN) {
+        g_askN = false;
+        if (g_gear) g_beforeN = g_gear, g_gear = 0, g_restN = false;
+        else if (g_restN) g_restN = false;  // it is meant now: the gas only revs the engine
+        else g_gear = gearFor(speed, red);
+    }
+    for (; g_shiftAsk > 0; g_shiftAsk--) g_gear = g_gear ? std::min(g_gear + 1, g_box.top()) : gearFor(speed, red);
     for (; g_shiftAsk < 0; g_shiftAsk++) {
-        if (g_gear <= 1) continue;
-        const float up = rpm * ratioOf(g_gear - 1) / std::max(0.01f, ratioOf(was));
+        if (g_gear <= 1) { if (g_gear) g_beforeN = 1; g_gear = 0, g_restN = false; continue; }
+        const float up = rpm * ratioOf(g_gear - 1) / std::max(0.01f, ratioOf(std::max(1, was)));
         if (up > red * 1.08f) { g_refusedAt = now; continue; }  // it would tear the engine
         g_gear--;
     }
+    g_gearText = g_gear ? std::to_string(g_gear) : "N";
     if (g_gear != was && kShiftMs[S.shiftTime]) g_clutchUntil = now + ULONGLONG(kShiftMs[S.shiftTime]);
-    const int want = g_box.first + g_gear - 1;
-    const float effective = ratioOf(g_gear) * at<float>(t, 0x78);
+    const int held = std::max(1, g_gear), want = g_box.first + held - 1;  // neutral is an open clutch, not a gear
+    const float effective = ratioOf(held) * at<float>(t, 0x78);
     if (!std::isfinite(effective) || effective < 0.0001f || effective > 1000.f) return giveBoxBack();
     g_box.ours = true;
     at<int>(t, 0xdc) = at<int>(t, 0xd8) = want;
-    const bool open = now < g_clutchUntil;
+    const bool open = !g_gear || now < g_clutchUntil;
     static bool wasOpen = false;
+    static ULONGLONG closed = 0;
+    if (open || cur != want) closed = now;
+    else if (now - closed > 600 && speed > 6 && ratioOf(held) > .01f) g_perSpeed = rpm / speed / ratioOf(held);
     if (cur != want || at<int>(t, 0xcc) != want) at<int>(t, 0xc4) = at<int>(t, 0xcc) = want, at<float>(t, 0x70) = 0.f, at<float>(t, 0x84) = effective, wasOpen = true;
     if (open || wasOpen) at<float>(t, 0x58) = at<float>(t, 0x60) = open ? 0.f : 1.f, at<uint8_t>(t, 0x6c) = open;
     wasOpen = open;

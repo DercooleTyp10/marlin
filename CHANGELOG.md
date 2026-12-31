@@ -6,9 +6,15 @@ All versions of Marlin, newest first. 1.4.1 is the first one published on GitHub
 
 **Added**
 
-- Gauges: a dashboard for every vehicle, with revs, red line, gear, speed and fuel from the game's own engine data, and lamps for low fuel, engine damage and the handbrake. 28 designs, from art deco to eighties digital, each car in its own colours and with its name on the dial. They light up at night.
+- Gauges: a dashboard for every vehicle, with revs, red line, gear, speed and fuel from the game's own engine data, and lamps for low fuel, engine damage, the handbrake, low beam and high beam. 28 designs, from art deco to eighties digital, each car in its own colours and with its name on the dial. They light up at night.
 - Speedometer > Show: the small one on the map, the gauges, or both.
 - Design, place, size and position of the gauges can be changed.
+- Gearbox: neutral, below first or with a key of its own. Out of neutral on the move, it takes a gear that fits the speed.
+- Gearbox > When you stop: neutral, first gear or stay in gear.
+
+**Fixed**
+
+- Gearbox: standing still counted as backing up, so it fell back to first and ignored shifts.
 
 ## 1.5 - 2026-12-31
 

@@ -51,7 +51,7 @@ struct Car {
     float revTop = 8, red = 7, revStep = 1;  // thousands
     float scale = 1;                  // pixels for each unit (a unit is a pixel at 1080p)
 };
-struct Live { float speed = 0, revs = 0, fuel = 1, health = 1, height = 0; std::string gear; bool handbrake = false, flash = false; };
+struct Live { float speed = 0, revs = 0, fuel = 1, health = 1, height = 0; std::string gear; bool handbrake = false, flash = false; int beams = 0; };
 
 enum What : uint8_t { SPEED, REVS, FUEL, HEALTH, HEIGHT, GEAR };
 struct Dial { What what; float x, y, len, tail, start, sweep, max, width; Hand hand; uint32_t colour; float hub; };
@@ -71,7 +71,7 @@ struct Face {
     std::vector<Bar> bars;
     std::vector<Seven> sevens;
     std::vector<Lamp> lamps;
-    Part glyph[2][2][14] = {}, hub = {}, smallHub = {}, lamp[5] = {};  // [small][red]
+    Part glyph[2][2][14] = {}, hub = {}, smallHub = {}, lamp[7] = {};  // [small][red]
     float glyphH[2] = {};
     bool night = false;
 };
@@ -401,10 +401,15 @@ private:
     void ribbon();
     void vfd();
     void bike();
+    void lamp(int what, float x, float y) {
+        if (what == 0 && !c.fuel) return;
+        if (!dark() && what != 3) disc(x, y, 9.3f, 0x4E555D), disc(x, y, 8.6f, 0x15171A);  // a dark lens, or it is lost on a light face
+        out.lamps.push_back({what, x, y});
+    }
     void lamps(float x, float y, float gap) {
-        const bool have[] = {c.fuel, true, true, false};
-        float at = x - gap * float(have[0] + 1) / 2;
-        for (int i = 0; i < 3; i++) if (have[i]) out.lamps.push_back({i, at, y}), at += gap;
+        const bool have[] = {c.fuel, true, !c.knots, false, !c.altitude};
+        float at = x - gap * float(have[0] + have[1] + have[2] + have[4] - 1) / 2;
+        for (int i : {4, 0, 1, 2}) if (have[i]) lamp(i, at, y), at += gap;
     }
     void size(float w, float h) { out.width = w, out.height = h; }
     void layout(bool really);
@@ -506,7 +511,7 @@ inline void Painter::screen() {
         else text("MOTOR", l.font, 12, 108, y - 6, ink, 0, .75f, 1), text("x1000", l.font, 10, 108, y + 12, ink, 0, .55f);
     }
     badge(230, 32, 120, 9.5f);
-    lamps(230, y + 4, 22);
+    lamps(230, y + 4, 17.5f);
     if (c.fuel) {
         text("E", l.font, 10, 196, 181, ink, 0, .7f), text("F", l.font, 10, 264, 181, ink, 0, .7f);
         for (int i = 0; i < 8; i++) { G::SolidBrush b(col(0xFFFFFF, .10f)); g->FillRectangle(&b, 203.5f + float(i) * 6.8f, 176.f, 5.2f, 10.f); }
@@ -550,6 +555,10 @@ inline void Painter::fan() {  // the wide fan of the fifties, with two small dia
         }
         glass(cx, 158, f);
     };
+    for (const Lamp& q : {Lamp{4, 34, 42}, Lamp{0, 57, 32}, Lamp{1, 423, 32}, Lamp{2, 446, 42}}) {  // small lenses, dark until they light
+        disc(q.x, q.y, 10.5f, 0xE8ECEF), disc(q.x, q.y, 9.3f, 0x4E555D), disc(q.x, q.y, 8.7f, 0x15171A);
+        if (q.what || c.fuel) out.lamps.push_back(q);
+    }
     if (c.revs) sub(REVS, 58);
     if (c.fuel) sub(FUEL, 422);
     if (c.gear) out.digits.push_back({GEAR, x, y - 28, 24, 0, true});
@@ -584,7 +593,7 @@ inline void Painter::ribbon() {  // the long straight scale of the big seventies
     line(SPEED, 22, 60, c.top, c.step, every, -1, 20, unit());
     float y = 96;
     if (c.revs) line(REVS, 96, 38, c.revTop, c.revStep < 1 ? 1.f : c.revStep, 0, c.red, 11, "RPM"), y = 145;
-    badge(240, y + 13, 150, 11);
+    badge(266, y + 13, 108, 11), lamps(172, y + 13, 19);
     text(unit(), l.font, 11, 34, y + 13, 0xF5EBD8, -1, .9f);
     if (c.fuel) {
         text("E", l.font, 10, 352, y + 13, 0xF5EBD8, 0, .9f), text("F", l.font, 10, 444, y + 13, 0xF5EBD8, 0, .9f);
@@ -613,7 +622,7 @@ inline void Painter::vfd() {  // the digital dash of the eighties
         text("RPM x1000", l.font, 9, 34, 34, l.ink, -1, .85f, .5f);
     }
     out.sevens.push_back({SPEED, 312, 34, 112, 62, 3, l.accent});
-    text(unit(), l.font, 11, 424, 110, l.accent, 1, .9f, .5f);
+    text(unit(), l.font, 11, 424, 110, l.accent, 1, .9f, .5f), lamps(346, 110, 18);
     G::Pen d(col(l.ink, .22f), 1);
     g->DrawLine(&d, 32.f, 122.f, 428.f, 122.f);
     if (c.fuel) {
@@ -626,7 +635,7 @@ inline void Painter::vfd() {  // the digital dash of the eighties
 }
 inline void Painter::bike() {
     // the display, under the dial's edge
-    house(120, 58, 214, 122, 20);
+    house(120, 58, 214, 134, 20);
     G::GraphicsPath p;
     rounded(p, 208, 72, 114, 94, 7);
     const bool lit = c.night;
@@ -642,7 +651,7 @@ inline void Painter::bike() {
         text("F", l.font, 10, 238, 151, seg, 0, .9f);
         out.bars.push_back({FUEL, 246, 146, 65.6f, 9, 1, 8, seg, seg, -1, 0});
     }
-    revDial(106, 106, 98, l.font == MICHROMA ? 15.f : 19.f, false);
+    revDial(106, 106, 98, l.font == MICHROMA ? 15.f : 19.f, false), lamps(266, 179, 19);
     badge(106, 106 + 34, 80, 8);
 }
 inline void Painter::layout(bool really) {
@@ -652,14 +661,14 @@ inline void Painter::layout(bool really) {
         if (really) house(4, 4, out.width - 8, out.height - 8, r + 8), left(12 + r, 12 + r), right(12 + 3 * r + gap, 12 + r);
     };
     const float num = l.font == MICHROMA || l.font == RUSSO ? 14.5f : l.font == LIMELIGHT || l.font == MARCELLUS ? 18.f : 18.5f, spd = num * (c.top / c.step > 11 ? .80f : c.top / c.step > 9 ? .88f : .95f);
-    if (c.altitude) return twin(8, [&](float x, float y) { heightDial(x, y, r, 19); }, [&](float x, float y) { speedDial(x, y, r, true, spd); });
+    if (c.altitude) return twin(8, [&](float x, float y) { heightDial(x, y, r, 19); }, [&](float x, float y) { speedDial(x, y, r, true, spd); }), really ? lamps(out.width / 2, out.height - 24, 20) : void();
     Layout as = l.layout;
     if (!c.revs && (as == TWIN || as == TRIO || as == BIKE)) as = SINGLE;
     switch (as) {
     case TWIN:
         if (l.minis && c.fuel) {
             twin(78, [&](float x, float y) { revDial(x, y, r, num, false); }, [&](float x, float y) { speedDial(x, y, r, false, spd); });
-            if (really) small(FUEL, 12 + 2 * r + 39, 66, 35, "FUEL"), small(HEALTH, 12 + 2 * r + 39, 158, 35, "ENGINE"), lamps(12 + 2 * r + 39, 112, 20);
+            if (really) small(FUEL, 12 + 2 * r + 39, 66, 35, "FUEL"), small(HEALTH, 12 + 2 * r + 39, 158, 35, "ENGINE"), lamps(12 + 2 * r + 39, 112, 17);
         } else {
             twin(8, [&](float x, float y) { revDial(x, y, r, num, false); }, [&](float x, float y) { speedDial(x, y, r, true, spd); });
             if (really) lamps(out.width / 2, out.height - 24, 20);
@@ -694,7 +703,7 @@ inline void Painter::layout(bool really) {
             glass(400, 146, f);
         }
         revDial(x, y, 112, num * 1.18f, true);
-        out.lamps.push_back({0, 72, 164}), out.lamps.push_back({1, 93, 168}), out.lamps.push_back({2, 114, 164}), out.lamps.push_back({3, x, 38});
+        lamp(4, 380, 164), lamp(0, 72, 164), lamp(1, 93, 168), lamp(2, 114, 164), lamp(3, x, 38);
         return;
     }
     case SCREEN: size(460, 208); if (really) screen(); return;
@@ -717,13 +726,14 @@ inline void Painter::layout(bool really) {
         const float m = f * .30f, my = y + f * .47f;
         disc(x, my, m, dark() ? 0 : 0xFFFFFF, .18f), ring(x, my, m, 1, ink, .35f);
         scale(x, my, m, -120, 240, c.revTop, c.revStep < 1 ? 1.f : c.revStep, 1, c.red, 0);
+        lamp(4, x - f * .33f, y + f * .13f), lamp(0, x - f * .38f, y + f * .32f), lamp(1, x + f * .33f, y + f * .13f), lamp(2, x + f * .38f, y + f * .32f);
         text("RPM", l.font, 7, x, my + m * .55f, ink, 0, .85f, .4f);
         out.dials.push_back({REVS, x, my, m * .78f, m * .15f, -120, 240, c.revTop, 2, SLIM, l.needle, 3.5f});
         badge(x, y - f * .46f, f * .7f, 8);
         if (c.gear) out.digits.push_back({GEAR, x, y + f * .87f, 15, 0, true});
     } else {
         badge(x, y + f * (c.fuel ? .30f : .42f), f * .8f, 8.5f);
-        fuelMini(x, y + f * .86f, f * .28f);
+        fuelMini(x, y + f * .86f, f * .28f), lamps(x, y + f * .47f, 18);
     }
     glass(x, y, f);
     needle(SPEED, x, y, f, l.start, l.sweep, c.top);
@@ -769,8 +779,8 @@ inline void Painter::sprites(G::Bitmap& b, float top) {
         x += 2 * r + 8;
     };
     hub(12, &out.hub), hub(6, &out.smallHub);
-    const uint32_t lampInk[] = {0xFFB020, 0xFFB020, 0xFF4136, 0xFF3B30, 0xFF4136};  // the last: the engine, about to fail
-    for (int i = 0; i < 5; i++) {
+    const uint32_t lampInk[] = {0xFFB020, 0xFFB020, 0xFF4136, 0xFF3B30, 0xFF4136, 0x3FD468, 0x4C9BFF};  // the last three: the engine about to fail, low beam, high beam
+    for (int i = 0; i < 7; i++) {
         const float cx = x + 9, cy = y + 13;
         disc(cx, cy, 8.5f, lampInk[i], .20f);
         G::Pen p(col(lampInk[i]), 1.5f);
@@ -783,6 +793,11 @@ inline void Painter::sprites(G::Bitmap& b, float top) {
             g->DrawPolygon(&p, q, 10), g->DrawLine(&p, cx - 1.6f, cy - 5, cx + 1.6f, cy - 5);
         } else if (i == 2) {
             g->DrawEllipse(&p, cx - 5.2f, cy - 5.2f, 10.4f, 10.4f), g->FillRectangle(&f, cx - .9f, cy - 3.2f, 1.8f, 4.f), g->FillEllipse(&f, cx - 1, cy + 1.7f, 2.f, 2.f);
+        } else if (i > 4) {  // a headlight, its beams level or dipped
+            G::GraphicsPath d;
+            d.AddArc(cx - 3.2f, cy - 4.2f, 7.4f, 8.4f, -90, 180), d.AddLine(cx + .5f, cy + 4.2f, cx + .5f, cy - 4.2f), d.CloseFigure();
+            g->DrawPath(&p, &d);
+            for (int k = 0; k < 4; k++) { const float by = cy - 3.6f + 2.4f * float(k); g->DrawLine(&p, cx - 1.3f, by, cx - 5.6f, by + (i == 5 ? 1.7f : 0)); }
         } else disc(cx, cy, 6, lampInk[3]), disc(cx - 1.5f, cy - 1.5f, 2.2f, 0xFFFFFF, .6f);
         out.lamp[i] = {(cx - 9) * s, (cy - 9) * s, 18 * s, 18 * s};
         x += 20;
@@ -934,7 +949,7 @@ inline void live(const Face& f, const Live& v, Out& o) {
             o.part(p, d.x - r, d.y - r, 2 * r, 2 * r, 1);
         }
     }
-    const bool on[] = {v.fuel < .12f, v.health < .6f, v.handbrake, v.flash};
-    for (const Lamp& l : f.lamps) if (on[l.what]) o.part(f.lamp[l.what == 1 && v.health < .25f ? 4 : l.what], l.x - 9, l.y - 9, 18, 18, 1);
+    const bool on[] = {v.fuel < .12f, v.health < .6f, v.handbrake, v.flash, v.beams > 0};
+    for (const Lamp& l : f.lamps) if (on[l.what]) o.part(f.lamp[l.what == 1 && v.health < .25f ? 4 : l.what == 4 ? v.beams > 1 ? 6 : 5 : l.what], l.x - 9, l.y - 9, 18, 18, 1);
 }
 }  // namespace dash

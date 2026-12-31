@@ -35,6 +35,27 @@ Motor motorOf(Vehicle v) {
     return m;
 }
 
+// The headlights: 0 off, 1 low beam, 2 high beam. The game keeps named switches for each vehicle; this asks two of them, with
+// its own function.
+int beamsOf(Vehicle v) {
+#ifdef MARLIN_SIM
+    return getenv("BEAMS") ? atoi(getenv("BEAMS")) : 0;
+#else
+    static int ok = 0;
+    if (!ok) {
+        static const uint8_t get[16] = {0x89, 0xc8, 0x25, 0, 0, 0x3e, 0, 0x3d, 0, 0, 4, 0, 0x75, 0x3a, 0x81, 0xe1}, ask[16] = {0x56, 0x48, 0x83, 0xec, 0x20, 0x48, 0x89, 0xce, 0x89, 0xd1, 0xe8, 0xd1, 1, 0, 0, 0x83};
+        ok = boxCode() && codeIs(0x4e9dbe0, get, 16) && codeIs(0x6bd00, ask, 16) ? 1 : -1;
+        logf(ok > 0 ? "headlights: ready" : "headlights: off, the game's code is not the one it knows");
+    }
+    if (ok < 0 || !v.valid()) return 0;
+    const uint32_t ecs = ecsOf(v);
+    uint8_t* c = ecs ? component(0x4e9dbe0, ecs) : nullptr;
+    if (!sane(c)) return 0;
+    const auto on = [&](uint32_t name) { return reinterpret_cast<bool (*)(uint8_t*, uint32_t)>(reinterpret_cast<uint8_t*>(getGameBase()) + 0x6bd00)(c, name); };
+    return on(0xE3A0BAC9) ? 2 : on(0xC6A2C4F2) ? 1 : 0;
+#endif
+}
+
 // ---- painting, on a thread of its own: some 50 ms that no frame should wait for ----------------------------------------------
 struct Workshop {
     std::mutex lock;
@@ -105,7 +126,8 @@ struct Ride {
     float speed = 0, revs = 0;
     std::string order;
     float shown = 0;
-    ULONGLONG ready = 0;
+    ULONGLONG ready = 0, moved = 0;
+    bool rest = false;
 } g_ride;
 void meet(Vehicle v) {
     Ride r;
@@ -179,10 +201,16 @@ void drawGauges(Vehicle v, float w) {
     // What the needles show follows with a little weight.
     const float speed = ENTITY::GET_ENTITY_SPEED(v) * unit;
     r.speed += (speed - r.speed) * std::min(1.f, dt * 16), r.revs += ((m.ok ? m.revs : 0) - r.revs) * std::min(1.f, dt * 18);
+    // Standing with no foot on the gas is neutral, whatever gear the game rests in (it is reverse).
+    const float still = ENTITY::GET_ENTITY_SPEED(v);
+    const bool go = keyDown('W') || PAD::IS_CONTROL_PRESSED(0, joaat("INPUT_VEH_ACCELERATE"));
+    if (go || still > (r.rest ? .9f : .5f)) r.moved = now;
+    r.rest = now - r.moved > (r.rest ? 0 : 200);
     dash::Live live;
-    live.speed = r.speed, live.revs = r.revs, live.fuel = std::max(0.f, r.fuel), live.health = r.health;
+    live.speed = r.speed, live.revs = r.revs, live.fuel = r.fuel < 0 ? 1 : r.fuel, live.health = r.health;
     live.height = r.air ? at(v).z * 3.28084f : 0;
-    live.gear = !c.gear ? "" : S.manual && !g_gearText.empty() ? g_gearText : m.gear;
+    live.gear = !c.gear ? "" : S.manual && !g_gearText.empty() ? g_gearText : r.rest ? "N" : m.gear;
+    live.beams = beamsOf(v);
     live.flash = m.ok && c.gear && m.revs > m.red * .955f;
     live.handbrake = !knots && PAD::IS_CONTROL_PRESSED(0, joaat("INPUT_VEH_HANDBRAKE"));
     if (const auto l = c.look.layout; (l == dash::SCREEN || l == dash::TRIO || l == dash::BIKE) && now - r.ready < 1100 && speed < 8) {  // the self-test of a modern car
