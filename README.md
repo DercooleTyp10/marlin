@@ -43,8 +43,6 @@ Marlin is for **story mode only**.
 3. Unzip it into the `mods` folder next to ViceHook, so that `Marlin.asi` is directly in `mods`. In the VODKA launcher, switch on ViceHook and Marlin under **Mods**.
 4. Start the story and press **F4**.
 
-With Kerosene running too, Marlin opens on **F1** instead, because Kerosene uses F4.
-
 **Back up your save first.** Money, attachments and changes to your own vehicles can end up in it.
 
 ### Check a download
