@@ -1,0 +1,8 @@
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.png binary
+package/README.txt text eol=crlf
+src/data.h linguist-generated
+src/parts.h linguist-generated
+src/attachments.inc linguist-generated

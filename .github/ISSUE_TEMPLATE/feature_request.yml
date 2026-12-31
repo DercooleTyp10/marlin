@@ -1,0 +1,10 @@
+name: Idea
+description: Something Marlin should do (story mode only)
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should it do?
+    validations:
+      required: true

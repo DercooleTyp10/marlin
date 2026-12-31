@@ -1,0 +1,19 @@
+# builds
+*.asi
+*.pdb
+*.lib
+*.zip
+/dist/
+# ViceHook's source, cloned for the build
+/vicehook/
+# made while playing
+Marlin.ini
+*.log
+*.old
+# editors, Python, systems
+.vscode/
+.vs/
+.idea/
+__pycache__/
+.DS_Store
+Thumbs.db
