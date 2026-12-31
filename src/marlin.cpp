@@ -31,12 +31,13 @@
 #include "data.h"
 #include "parts.h"
 #include "hash64.h"
+#include "dash_cars.h"
 #include "scenariolist.h"
 #include "weatherlist.h"
 
 namespace {
 
-constexpr const char* kVersion = "1.5";
+constexpr const char* kVersion = "1.6";
 HMODULE g_module;
 enum : WORD { XINPUT_UP = 1, XINPUT_DOWN = 2, XINPUT_LEFT = 4, XINPUT_RIGHT = 8, XINPUT_RB = 0x200, XINPUT_A = 0x1000, XINPUT_B = 0x2000 };
 std::string g_status;          // shown in the menu's hint box for a moment
@@ -120,6 +121,7 @@ struct State {
     int mph, rain, wind;
     bool limit = true, gearStop = true;
     int speedAt, speedLook, mapSize, speedSize = 1;  // the speedometer
+    int speedShow = 2, dashAt, dashLook, dashSize = 1;  // the gauges
     int callAtOnce;
     int manual, shiftTime = 1, padShift;             // the gearbox
     int accent, side, scale = 2;
@@ -993,7 +995,7 @@ void build() {
         link("My vehicles", OWNED, "All that ScooterBros has. Pick which one comes to you."),
         head("Driving"),
         link("Gearbox", gearboxPage()),
-        link("Speedometer", speedo, "On the map, with the speed limit."),
+        link("Speedometer", speedo, "The gauges of each car, and the small one on the map."),
         link("Auto drive", drive),
         link("Doors, lights and more", extras),
     });
@@ -1160,7 +1162,7 @@ void save() {
     for (auto& o : g_owned) t += "owned=" + o.name + fmt("|%llx|%x|", (unsigned long long)o.key, o.serial) + list(o.parts) + "\n";
     if (g_lastOwned) t += fmt("last_owned=%x\n", g_lastOwned);
     t += fmt("call_at_once=%d\n", S.callAtOnce);
-    t += fmt("speedometer=%d|%d\n", g_nudge[0], g_nudge[1]);
+    t += fmt("speedometer=%d|%d\ngauges=%d|%d\n", g_nudge[0], g_nudge[1], g_dashMove[0], g_dashMove[1]);
     for (auto& l : g_loadouts) t += "loadout=" + l.name + "|" + list(l.guns) + "\n";
     for (auto& s : g_spots) t += "spot=" + s.name + fmt("|%.2f|%.2f|%.2f\n", s.x, s.y, s.z);
     const std::wstring path = iniPath(), tmp = path + L".tmp";
@@ -1217,6 +1219,7 @@ void load() {
             if (sscanf(v.c_str() + o.name.size(), "|%llx|%x", &key, &o.serial) == 2 && key && o.serial) o.key = key, g_owned.push_back(std::move(o));
         } else if (k == "last_owned") g_lastOwned = uint32_t(strtoul(v.c_str(), nullptr, 16));
         else if (k == "call_at_once") S.callAtOnce = atoi(v.c_str()) != 0;
+        else if (k == "gauges") sscanf(v.c_str(), "%d|%d", &g_dashMove[0], &g_dashMove[1]);
         else if (k == "speedometer") sscanf(v.c_str(), "%d|%d", &g_nudge[0], &g_nudge[1]);
         else if (k == "loadout" && bar != std::string::npos) g_loadouts.push_back({v.substr(0, bar), hexes(v.substr(bar + 1))});
         else if (k == "spot" && v.find('|') != std::string::npos) {
@@ -1236,7 +1239,7 @@ void load() {
             // Preferences always come back; what changes the game only with Remember switches on.
             const bool pref = !r.id.compare(0, 9, "Settings/") || r.on == &S.enter || r.on == &S.replace || r.at == &S.flySpeed || r.on == &S.guardGod || r.at == &S.guardCount || r.at == &S.guardGun ||
                               r.at == &S.itemCount || r.at == &S.reach || r.at == &S.driveSpeed || r.at == &S.mph || r.on == &S.speedo || r.on == &S.limit || r.on == &S.gearStop || r.at == &S.speedAt || r.at == &S.speedLook || r.at == &S.mapSize ||
-                              r.at == &S.speedSize || r.at == &S.shiftTime || r.at == &S.padShift;
+                              r.at == &S.speedShow || r.at == &S.dashAt || r.at == &S.dashLook || r.at == &S.dashSize || r.at == &S.speedSize || r.at == &S.shiftTime || r.at == &S.padShift;
             if (!pref && !remember) continue;
             if (r.kind == TOGGLE) { *r.on = it->second != 0; if (*r.on && r.toggled) r.toggled(true); }
             if (r.kind == CHOICE && it->second >= 0 && it->second < int(r.opts.size())) *r.at = it->second;
@@ -1782,6 +1785,7 @@ void drawSpeedo(Vehicle v, float w) {
         box(gx + 4 * k, y + 33 * k, std::max(3 * k, gw * std::min(1.f, g_revs)), 3 * k, rgba(high ? 0xDB2F27 : soft, 1), 1.5f * k);
     }
 }
+#include "gauges.h"
 // The button that pauses: what is drawn in that very frame would stay on the screen, so nothing is drawn right after it.
 bool pausing() {
     static ULONGLONG until = 0;
@@ -1851,7 +1855,10 @@ void overlays() {
             outlined(d, l + bw / 2, t + bh + 2, 12, c, 1);
         }
     if (S.dot) box(w / 2 - 2.5f, h / 2 - 2.5f, 5, 5, rgba(0, 0.5f), 2.5f), box(w / 2 - 1.5f, h / 2 - 1.5f, 3, 3, rgba(0xFFFFFF, 0.95f), 1.5f);
-    if (const Vehicle v = myVehicle(); S.speedo && v.valid()) drawSpeedo(v, w);
+    if (const Vehicle v = myVehicle(); S.speedo && v.valid()) {
+        if (S.speedShow) drawGauges(v, w);
+        if (S.speedShow != 1 || !g_ride.gauges) drawSpeedo(v, w);
+    } else g_ride = Ride{};
     if (S.info) {
         static int frames = 0, fps = 0;
         static ULONGLONG since = 0;
@@ -1887,6 +1894,7 @@ void uiMain() {
 void onUnload() {
     g_stop = true;
     stall::end();
+    dashEnd();
     if (g_thread) WaitForSingleObject(g_thread, 1000), CloseHandle(g_thread);
     if (g_dirty) save();
     S.noclip = false;

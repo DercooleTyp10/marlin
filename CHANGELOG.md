@@ -2,6 +2,14 @@
 
 All versions of Marlin, newest first. 1.4.1 is the first one published on GitHub.
 
+## 1.6 - 2026-12-31
+
+**Added**
+
+- Gauges: a dashboard for every vehicle, with revs, red line, gear, speed and fuel from the game's own engine data, and lamps for low fuel, engine damage and the handbrake. 28 designs, from art deco to eighties digital, each car in its own colours and with its name on the dial. They light up at night.
+- Speedometer > Show: the small one on the map, the gauges, or both.
+- Design, place, size and position of the gauges can be changed.
+
 ## 1.5 - 2026-12-31
 
 **Added**

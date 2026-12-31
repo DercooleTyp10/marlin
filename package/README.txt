@@ -1,4 +1,4 @@
-Marlin 1.5 - a small story-mode menu for GTA VI on VODKA
+Marlin 1.6 - a small story-mode menu for GTA VI on VODKA
 
 TURN IT ON
   Launcher > Mods: switch on ViceHook and Marlin. Leave Kerosene off, or keep both:
@@ -19,7 +19,7 @@ WHERE THINGS ARE
   Vehicle > Mod shop         every part for the vehicle you are in; can put it back as it was
   Vehicle > Call my vehicle  ScooterBros brings one of your own (My vehicles picks which one, and how)
   Vehicle > Gearbox          manual shifting
-  Vehicle > Speedometer      on the map, with a speed limit sign; place, size and look
+  Vehicle > Speedometer      gauges with revs, gear and fuel, a design for each car; the small one on the map; or both
   Vehicle > Garage           vehicles saved with all their parts
   Weapons > Attachments      parts and finishes for the weapon in your hands
   Objects                    place, move and throw things
@@ -27,6 +27,7 @@ WHERE THINGS ARE
   Camera and overlays        free camera, info line, outlines
 
 GOOD TO KNOW
+  The gauges read the engine: revs, red line, gear and fuel are the game's own. The dials end where the car does.
   Speed limits are an estimate from the kind of road: the game has no list of them.
   My vehicles lists the vehicles ScooterBros has for you, read from the running game, so none
   has to be driven first. Boats and aircraft are left out, as in the app. Marlin sends the same
@@ -51,6 +52,9 @@ CREDITS
   Kerosene, (c) 2026 ACDevkit and the Kerosene contributors, MIT License: vehicle, person, object and item names; part, weapon part and slot names; how the gearbox, weapon parts and several other features drive the game
   (the way weapon parts are added is by Maxello1).
   Places: "GTA VI Landmarks Data" by gtadb.org and contributors, CC BY 4.0 (reformatted; a few left out).
+
+  The gauges' typefaces: Barlow Condensed, Saira Semi Condensed, Jost, Oswald, Michroma, Marcellus, Limelight, Josefin Sans,
+  Saira Stencil One, Russo One, Yellowtail, Share Tech: SIL Open Font License 1.1 (THIRD_PARTY_NOTICES.txt).
 
 MIT LICENSE (ViceHook, Kerosene)
 Permission is hereby granted, free of charge, to any person obtaining a copy

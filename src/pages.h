@@ -312,21 +312,30 @@ int moreWeather() {
 
 // ---- 1.2 -----------------------------------------------------------------------------------------------------------------
 int g_nudge[2] = {0, 0};
+extern int g_dashMove[2];
+std::vector<std::string> dashNames();
 int speedPage() {
-    auto nudge = [](const char* label, int axis) {
-        Row r = valued(action(label, "Left and Right move it. Enter puts it back.", [axis] { g_nudge[axis] = 0, touch(); }), [axis] { return fmt("%+d", g_nudge[axis]); });
-        r.stepped = [axis](int by) { g_nudge[axis] = std::clamp(g_nudge[axis] + 3 * by, -1800, 1800), touch(); };
+    auto nudge = [](const char* label, int* what) {
+        Row r = valued(action(label, "Left and Right move it. Enter puts it back.", [what] { *what = 0, touch(); }), [what] { return fmt("%+d", *what); });
+        r.stepped = [what](int by) { *what = std::clamp(*what + 3 * by, -1800, 1800), touch(); };
         return r;
     };
     return addPage("Speedometer", {
         toggle("Speedometer", "In vehicles.", &S.speedo),
+        choice("Show", "Map: the small one, as in a maps app. Gauges: the dashboard of the car you are in, with revs, gear and fuel.", &S.speedShow, {"Map", "Gauges", "Both"}),
+        choice("Speed unit", "Boats and aircraft show knots.", &S.mph, {"km/h", "mph"}),
         toggle("Speed limit sign", "The game has no list of limits, so this goes by the road: motorway, lanes, in town or not. Your speed turns red above it.", &S.limit),
-        choice("Speed unit", "", &S.mph, {"km/h", "mph"}),
+        head("Gauges"),
+        choice("Design", "Every vehicle has its own. Or one of the designs for all of them; aircraft keep theirs.", &S.dashLook, dashNames()),
+        choice("Gauges place", "", &S.dashAt, {"Bottom right", "Bottom middle"}),
+        choice("Gauges size", "", &S.dashSize, {"Small", "Medium", "Large", "Very large"}),
+        nudge("Move gauges sideways", &g_dashMove[0]), nudge("Move gauges up or down", &g_dashMove[1]),
+        head("On the map"),
         choice("Place", "", &S.speedAt, {"On the map", "Beside the map", "Bottom right"}),
         choice("Map size", "As in the game's own settings, for Beside the map.", &S.mapSize, {"Normal", "Large"}),
         choice("Size", "", &S.speedSize, {"Small", "Medium", "Large"}),
         choice("Look", "", &S.speedLook, {"Light", "Dark"}),
-        nudge("Move sideways", 0), nudge("Move up or down", 1),
+        nudge("Move sideways", &g_nudge[0]), nudge("Move up or down", &g_nudge[1]),
     });
 }
 int hotkeyOf(const std::string& id);
@@ -343,7 +352,7 @@ int gearboxPage() {
             ask("Press a key. Backspace removes it, Esc cancels.");
         }), [id] { const int k = hotkeyOf(id); return k ? keyName(k) : std::string("None"); });
     };
-    Row mode = choice("Shifting", "Manual: you change gear. The gear and the revs show on the speedometer.", &S.manual, {"Automatic", "Manual"}, [](int on) {
+    Row mode = choice("Shifting", "Manual: you change gear. The gear and the revs show on the speedometer and the gauges.", &S.manual, {"Automatic", "Manual"}, [](int on) {
         if (!on) return;
         const std::pair<const char*, int> keys[] = {{"Gearbox/Shift up", VK_PRIOR}, {"Gearbox/Shift down", VK_NEXT}};
         for (auto& [id, vk] : keys) if (!hotkeyOf(id) && !g_hotkeys.count(vk)) g_hotkeys[vk] = id;

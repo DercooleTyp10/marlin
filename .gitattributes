@@ -6,3 +6,4 @@ package/README.txt text eol=crlf
 src/data.h linguist-generated
 src/parts.h linguist-generated
 src/attachments.inc linguist-generated
+src/fonts.inc linguist-generated

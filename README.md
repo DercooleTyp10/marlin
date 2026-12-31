@@ -15,10 +15,19 @@ A small, quiet mod menu for GTA VI's story mode. It is a plugin for [ViceHook](h
 - **Vehicles:** spawning, a full mod shop, a garage for saved builds, and auto drive
 - **Your own vehicles:** a list of every car the ScooterBros app has for you; pick one and it is delivered
 - **Manual gearbox:** shift with Page Up / Down or a pad
-- **Speedometer:** sits on the minimap with a speed limit sign
+- **Gauges:** a dashboard for each car, with real revs, gear and fuel (below)
+- **Speedometer:** a small one on the minimap with a speed limit sign, instead of the gauges or with them
 - **Weapons:** loadouts, attachments and finishes
 - **World:** weather, time, traffic, teleports, object placing and a sandbox
 - **Search that stays on topic:** Tab searches only the list you are in; elsewhere it finds options
+
+## Gauges
+
+Every vehicle has a dashboard that suits it, in its own colours and with scales that end where the car does.
+
+![Fifteen of the dashboards](docs/gauges.png)
+
+Choose between gauges, the small speedometer or both under **Vehicle > Speedometer > Show**.
 
 ## Requirements
 
@@ -89,10 +98,12 @@ This writes `Marlin.asi`. Set `VH` if ViceHook's source is somewhere else. The `
 | `src/features.h` | Characters, objects, sandbox |
 | `src/drive.h` | Gearbox, speed limits, own vehicles, delivery |
 | `src/stall.h` | Hides the drawings while the game is paused |
+| `src/gauges.h` | The gauges in the game: engine data, placement |
+| `src/dash.h`, `dash_cars.h` | The gauges' painter, the designs and which car has which |
 | `src/shop.h` | Mod shop and weapon attachments |
 | `src/pages.h` | The menu's pages |
-| `src/data.h`, `parts.h`, `attachments.inc` | Generated name and part tables |
-| `tools/` | Scripts that generate `data.h`, `parts.h` and the release notes |
+| `src/data.h`, `parts.h`, `attachments.inc`, `fonts.inc` | Generated name and part tables, typefaces |
+| `tools/` | Scripts that generate `data.h`, `parts.h`, `fonts.inc` and the release notes |
 | `package/` | The readme shipped with a release |
 
 ## Contributing
@@ -101,6 +112,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in [CHANGELOG.md](CHA
 
 ## Credits and license
 
-Marlin is [MIT licensed](LICENSE). It stands on ViceHook by Ethan Aldrich, Kerosene by ACDevkit and contributors, and GTA VI Landmarks Data by gtadb.org. Details are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Marlin is [MIT licensed](LICENSE). It stands on ViceHook by Ethan Aldrich, Kerosene by ACDevkit and contributors, GTA VI Landmarks Data by gtadb.org, and open typefaces in the gauges. Details are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. No game files are included.
