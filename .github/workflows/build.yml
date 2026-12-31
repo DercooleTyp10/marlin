@@ -56,4 +56,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           awk -v v="${GITHUB_REF_NAME#v}" '/^## /{on=($2==v);next} on' CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" Marlin.asi Marlin.zip --title "Marlin ${GITHUB_REF_NAME#v}" --notes-file notes.md
+          # A release made on the website is there already: give it the files and the notes.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" Marlin.asi Marlin.zip --clobber
+            gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" Marlin.asi Marlin.zip --title "Marlin ${GITHUB_REF_NAME#v}" --notes-file notes.md
+          fi
