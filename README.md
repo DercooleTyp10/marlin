@@ -14,7 +14,7 @@ A small, quiet mod menu for GTA VI's story mode. It is a plugin for [ViceHook](h
 - **Characters:** become or spawn anyone, with bodyguards, animations and clothes
 - **Vehicles:** spawning, a full mod shop, a garage for saved builds, and auto drive
 - **Your own vehicles:** a list of every car the ScooterBros app has for you; pick one and it is delivered
-- **Manual gearbox:** shift with Page Up / Down or a pad
+- **Manual gearbox:** with neutral, shift with Page Up / Down or a pad
 - **Gauges:** a dashboard for each car, with real revs, gear and fuel (below)
 - **Speedometer:** a small one on the minimap with a speed limit sign, instead of the gauges or with them
 - **Weapons:** loadouts, attachments and finishes
@@ -52,7 +52,7 @@ With Kerosene running too, Marlin opens on **F1** instead, because Kerosene uses
 Each release has a `SHA256SUMS.txt`. In PowerShell, this should print the value listed there for the file:
 
 ```powershell
-(Get-FileHash .\Marlin-v1.5-Windows-x64.zip).Hash.ToLower()
+(Get-FileHash .\Marlin-v1.6-Windows-x64.zip).Hash.ToLower()
 ```
 
 ## Keys

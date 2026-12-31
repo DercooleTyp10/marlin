@@ -2,7 +2,7 @@
 
 All versions of Marlin, newest first. 1.4.1 is the first one published on GitHub.
 
-## 1.6 - 2026-12-31
+## 1.6 - 2027-01-01
 
 **Added**
 
