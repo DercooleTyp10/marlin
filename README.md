@@ -30,8 +30,8 @@ Marlin is for **story mode only**.
 ## Install
 
 1. Install ViceHook.
-2. Download `Marlin.asi` from the [latest release](https://github.com/DercooleTyp10/marlin/releases/latest).
-3. Put it in the `mods` folder next to ViceHook. In the VODKA launcher, switch on ViceHook and Marlin under **Mods**.
+2. Download `Marlin.zip` from the [latest release](https://github.com/DercooleTyp10/marlin/releases/latest). It is ready to use; nothing has to be compiled.
+3. Unzip it into the `mods` folder next to ViceHook, so that `Marlin.asi` is directly in `mods`. In the VODKA launcher, switch on ViceHook and Marlin under **Mods**.
 4. Start the story and press **F4**.
 
 With Kerosene running too, Marlin opens on **F1** instead, because Kerosene uses F4.
