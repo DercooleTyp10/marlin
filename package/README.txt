@@ -1,4 +1,4 @@
-Marlin 1.4.1 - a small story-mode menu for GTA VI on VODKA
+Marlin 1.5 - a small story-mode menu for GTA VI on VODKA
 
 TURN IT ON
   Launcher > Mods: switch on ViceHook and Marlin. Leave Kerosene off, or keep both:
@@ -28,7 +28,7 @@ WHERE THINGS ARE
 
 GOOD TO KNOW
   Speed limits are an estimate from the kind of road: the game has no list of them.
-  My vehicles lists the vehicles ScooterBros has for whoever you play, read from the running game, so none
+  My vehicles lists the vehicles ScooterBros has for you, read from the running game, so none
   has to be driven first. Boats and aircraft are left out, as in the app. Marlin sends the same
   request as the ScooterBros app, for $1 and none of the daily credits. My vehicles > How it
   comes > At once puts it beside you instead, or a copy when it is not out in the world.

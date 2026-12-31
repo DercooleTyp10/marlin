@@ -309,8 +309,9 @@ bool carsOf(uint64_t m, uint64_t dictType, uint64_t ownType, std::vector<GameCar
     }
     return !wrong;
 }
+uint64_t g_manager = 0;  // where it was last time
 bool gameCars(std::vector<GameCar>* out) {
-    static uint64_t manager = 0;  // where it was last time
+    uint64_t& manager = g_manager;
     out->clear();
 #ifndef MARLIN_SIM
     if (getGameVersion() != kBuild) return g_carsWhy = "Your vehicles can't be listed on this version of the game", false;
@@ -360,73 +361,126 @@ bool gameCars(std::vector<GameCar>* out) {
     if (!managers) return false;
     return g_carsWhy.clear(), true;
 }
-// The manager only knows the cars that are out in the world. The parked ones are items in the inventory of whoever they belong
-// to, and the app lists those: garage > lot > vehicle. The same walk with the same natives, which only read. The number, the
-// owner and the state are in the script object that hangs on the item (type 97D4E296CBEDE33A).
-bool garageOf(int inv, std::vector<GameCar>* out, std::string* told) {
+// The manager only knows the cars that are out in the world. All of them are items in an inventory, and the app lists those,
+// from two places: the vehicles somebody has with them (branch 7: root > lot > vehicle), and the ones parked at a property
+// (branch 8: root > property > garage > places > vehicle). The same walk with the same natives, which only read. A vehicle's
+// number, owner and state are in the script object that hangs on its item (type 97D4E296CBEDE33A), and that tells it apart.
+struct Inventory {
     struct Id { uint64_t a = 0, b = 0; };
-    const auto item = [&](Id g, uint8_t* rec) {
+    int inv;
+    std::vector<GameCar>* out;
+    int items = 0, blank = 0, hidden = 0, parked = 0;
+
+    static uint32_t u32(const uint8_t* rec, int o) { uint32_t v; memcpy(&v, rec + o, 4); return v; }
+    static Id idOf(const uint8_t* rec) { Id g; memcpy(&g, rec, 16); return g; }
+    bool item(Id g, uint8_t* rec) const {
         alignas(16) uint64_t k[4] = {g.a, g.b, 0, 0};
         memset(rec, 0, 128);
         return vh::invoke<BOOL>(0x3B546F7668FF1710ull, inv, k, rec, FALSE) != FALSE;
-    };
-    const auto child = [&](Id g, uint32_t i, uint8_t* rec) {
+    }
+    bool child(Id g, uint32_t i, uint8_t* rec) const {
         alignas(16) uint64_t k[4] = {g.a, g.b, 0, 0};
         memset(rec, 0, 128);
         return vh::invoke<BOOL>(0xD4C7C4BB3265B7A0ull, inv, k, int(i), rec) != FALSE;
-    };
-    const auto u32 = [](const uint8_t* rec, int o) { uint32_t v; memcpy(&v, rec + o, 4); return v; };
-    const auto idOf = [](const uint8_t* rec) { Id g; memcpy(&g, rec, 16); return g; };
-    alignas(16) uint8_t root[128] = {}, top[128], lot[128], car[128];
-    if (!vh::invoke<BOOL>(0x1CBF7518D855D957ull, inv, 7, root)) return *told += fmt(" %X: no garage.", unsigned(inv)), false;
-    const Id garage = idOf(root);
-    if (!(garage.a | garage.b) || !item(garage, top)) return *told += fmt(" %X: garage not read.", unsigned(inv)), false;
-    int lots = 0, items = 0, blank = 0;
-    for (uint32_t i = 0, n = std::min(u32(top, 0x38), 64u); i < n; i++) {
-        if (!child(garage, i, lot)) continue;
-        const uint32_t kind = u32(lot, 0x10);
-        if (kind == uint32_t(-683574843) || kind == 633866671u) continue;  // those two hold no vehicles
-        lots++;
-        const Id in = idOf(lot);
-        for (uint32_t k = 0, m = std::min(u32(lot, 0x38), 512u); k < m; k++) {
-            if (!child(in, k, car)) continue;
-            items++;
-            alignas(16) uint64_t id[4] = {};
-            memcpy(id, car, 16);
-            const uint64_t data = vh::invoke<uint64_t>(0x4FC0409EFDA5E4E0ull, inv, id), type = peek<uint64_t>(data) & kTypeOf;
-            if (!type || peek<uint64_t>(type + 0x10) != 0x97D4E296CBEDE33Aull) { blank++; continue; }
-            GameCar c{peek<uint32_t>(data + 0x14), peek<uint32_t>(data + 0x10), 0, false};
-            const uint32_t state = peek<uint32_t>(data + 0x24);
-            const uint32_t need = int32_t(c.serial) == -71101699 ? 8 : int32_t(c.serial) == -37339770 ? 32 : int32_t(c.serial) == 1487539390 ? 2 : 0;
-            if ((g_storyCars & need) != need) continue;
-            alignas(16) uint8_t info[64] = {};
-            if (!c.serial || c.serial == 0xFFFFFFFFu || !vh::invoke<BOOL>(0x4023EC4D016F5443ull, u32(car, 0x10), info, 0)) { blank++; continue; }
-            c.model = vh::invoke<uint64_t>(0x745232A5EAF4CDBFull, u32(info, 4) == 1583833504u ? 1046304727u : u32(info, 0x18));
-            if (!c.model) { blank++; continue; }
-            c.current = state & 0x800, c.recover = state & 0x400, c.wrecked = state & 0x4000;
-            if (std::none_of(out->begin(), out->end(), [&](const GameCar& x) { return x.serial == c.serial; })) out->push_back(c);
+    }
+    bool branch(int which, uint8_t* rec) const {
+        alignas(16) uint8_t root[128] = {};
+        if (!vh::invoke<BOOL>(0x1CBF7518D855D957ull, inv, which, root)) return false;
+        const Id g = idOf(root);
+        return (g.a | g.b) && item(g, rec);
+    }
+    // Whether the item is a vehicle; files it when it is one to show.
+    bool take(const uint8_t* rec, bool property) {
+        alignas(16) uint64_t id[4] = {};
+        memcpy(id, rec, 16);
+        const uint64_t data = vh::invoke<uint64_t>(0x4FC0409EFDA5E4E0ull, inv, id), type = peek<uint64_t>(data) & kTypeOf;
+        if (!type || peek<uint64_t>(type + 0x10) != 0x97D4E296CBEDE33Aull) return false;
+        items++;
+        GameCar c{peek<uint32_t>(data + 0x14), peek<uint32_t>(data + 0x10), 0, false};
+        const uint32_t state = peek<uint32_t>(data + 0x24);
+        // Three belong to the story until it hands them over.
+        const uint32_t need = int32_t(c.serial) == -71101699 ? 8 : int32_t(c.serial) == -37339770 ? 32 : int32_t(c.serial) == 1487539390 ? 2 : 0;
+        if ((g_storyCars & need) != need || (property && (state & 0x10000 || !peek<uint8_t>(data + 0x34)))) {
+            logf(fmt("vehicles: left out %08X of %08X, state %X, shown %d", c.serial, c.owner, state, int(peek<uint8_t>(data + 0x34))));
+            return hidden++, true;
+        }
+        alignas(16) uint8_t info[64] = {};
+        if (!c.serial || c.serial == 0xFFFFFFFFu || !vh::invoke<BOOL>(0x4023EC4D016F5443ull, u32(rec, 0x10), info, 0)) return blank++, true;
+        c.model = vh::invoke<uint64_t>(0x745232A5EAF4CDBFull, u32(info, 4) == 1583833504u ? 1046304727u : u32(info, 0x18));
+        if (!c.model) return blank++, true;
+        c.current = !property && state & 0x800, c.recover = state & 0x400, c.wrecked = state & 0x4000;
+        if (std::any_of(out->begin(), out->end(), [&](const GameCar& x) { return x.serial == c.serial; })) return true;
+        parked += property;
+        return out->push_back(c), true;
+    }
+    int looked = 0;
+    std::string tree;  // the top of a branch that had nothing, for the log
+    void walk(const uint8_t* rec, int depth) {
+        const Id g = idOf(rec);
+        for (uint32_t i = 0, n = std::min(u32(rec, 0x38), 512u); i < n && looked < 4000; i++) {
+            alignas(16) uint8_t kid[128];
+            if (!child(g, i, kid)) continue;
+            looked++;
+            if (tree.size() < 700) tree += fmt(" %d:%X/%X(%u)", depth, u32(kid, 0x10), u32(kid, 0x24), u32(kid, 0x38));
+            if (!take(kid, true) && depth < 6 && u32(kid, 0x38)) walk(kid, depth + 1);
         }
     }
-    *told += fmt(" %X: %d lots, %d items, %d not understood.", unsigned(inv), lots, items, blank);
-    return items > blank;
-}
-// Everything the app would list for whoever you play.
+    bool read(std::string* told) {
+        alignas(16) uint8_t top[128], lot[128], car[128];
+        *told += fmt(" %X:", unsigned(inv));
+        if (branch(7, top)) {
+            for (uint32_t i = 0, n = std::min(u32(top, 0x38), 64u); i < n; i++) {
+                if (!child(idOf(top), i, lot)) continue;
+                const uint32_t kind = u32(lot, 0x10);
+                if (kind == uint32_t(-683574843) || kind == 633866671u) continue;  // those two hold no vehicles
+                for (uint32_t k = 0, m = std::min(u32(lot, 0x38), 512u); k < m; k++)
+                    if (child(idOf(lot), k, car)) take(car, false);
+            }
+        } else *told += " no vehicles branch,";
+        *told += fmt(" %d with you,", items);
+        if (branch(8, top)) {
+            walk(top, 0);
+            // more properties hang on the inventory's own root, in one slot
+            alignas(16) uint64_t root[4] = {};
+            vh::invoke<void>(0xD3DDBD29249CD056ull, inv, root);
+            if ((root[0] | root[1]) && item({root[0], root[1]}, top))
+                for (uint32_t i = 0, n = std::min(u32(top, 0x38), 512u); i < n; i++)
+                    if (child(idOf(top), i, lot) && u32(lot, 0x24) == 2013437967u) walk(lot, 1);
+        } else *told += " no property branch,";
+        *told += fmt(" %d at properties (%d looked at, %d hidden, %d not understood).", parked, looked, hidden, blank);
+        if (!parked) logf("vehicles: properties:" + tree);
+        return items > blank;
+    }
+};
+// Everything the app lists. The manager holds the inventory it reads (+0xA0, its number first); others only when that fails.
 bool appCars(std::vector<GameCar>* out) {
     std::vector<GameCar> outside;
     const bool manager = gameCars(&outside);
     out->clear();
     if (getGameVersion() != kBuild) return false;
-    const uint32_t you = leadNow() == 1 ? 0x072B3FF4u : 0xD058819Fu;
-    const int ped = int(INVENTORY::_INVENTORY_GET_INVENTORY_ID_FROM_PED(me())), own = int(leadNow() == 1 ? 0xC0000003u : 0xC0000002u);
+    const int asked[] = {manager && g_manager ? peek<int32_t>(peek<uint64_t>(g_manager + 0xA8) + 8) : -1,
+                         int(leadNow() == 1 ? 0xC0000003u : 0xC0000002u), int(INVENTORY::_INVENTORY_GET_INVENTORY_ID_FROM_PED(me()))};
     std::string told;
-    const bool garage = garageOf(own, out, &told) || (ped != own && garageOf(ped, out, &told));
-    std::stable_sort(out->begin(), out->end(), [](const GameCar& a, const GameCar& b) { return a.current > b.current; });
+    bool garage = false;
+    for (int inv : asked) {
+        if (inv == -1 || inv == 0 || garage) continue;
+        Inventory in{inv, out};
+        garage = in.read(&told);
+    }
     for (const GameCar& c : outside) {
         const auto o = std::find_if(out->begin(), out->end(), [&](const GameCar& x) { return x.serial == c.serial; });
         if (o != out->end()) o->wrecked = c.wrecked;
-        else if (c.owner == you) out->push_back(c);
+        else out->push_back(c);
     }
-    logf(fmt("vehicles: %d listed.%s", int(out->size()), told.c_str()));
+    // in the app's order: the ones you use now, impounded ones, the garage
+    const auto rank = [](const GameCar& c) { return c.recover ? 1 : c.current ? 0 : 2; };
+    std::stable_sort(out->begin(), out->end(), [&](const GameCar& a, const GameCar& b) { return rank(a) < rank(b); });
+    const std::string line = fmt("vehicles: %d listed.%s", int(out->size()), told.c_str());
+    static std::string last;
+    if (line != last) {
+        logf(last = line);
+        for (const GameCar& c : *out) logf(fmt("vehicles: %08X of %08X, model %016llX%s%s%s", c.serial, c.owner, (unsigned long long)c.model, c.current ? ", current" : "", c.recover ? ", impounded" : "", c.wrecked ? ", wrecked" : ""));
+    }
     if (garage) g_carsWhy.clear();
     return garage || manager;
 }
@@ -434,7 +488,6 @@ bool appCars(std::vector<GameCar>* out) {
 bool syncOwned() {
     std::vector<GameCar> cars;
     if (leadNow() < 0 || !appCars(&cars)) return false;
-    const uint32_t you = leadNow() == 1 ? 0x072B3FF4u : 0xD058819Fu;
     std::vector<Owned> now;
     for (const GameCar& c : cars) {
         bool car = true;  // the app leaves out boats and what flies, too
@@ -452,8 +505,6 @@ bool syncOwned() {
         o.name = base;
         for (int i = 2; std::count_if(now.begin(), now.end(), [&](const Owned& x) { return x.name == o.name; }) > 1; i++) o.name = base + " " + std::to_string(i);
     }
-    for (const Owned& o : g_owned)  // the other one's keep their names; they are not shown now
-        if (o.owner != you && std::none_of(now.begin(), now.end(), [&](const Owned& x) { return x.serial == o.serial; })) now.push_back(o);
     const bool same = now.size() == g_owned.size() && std::equal(now.begin(), now.end(), g_owned.begin(), [](const Owned& a, const Owned& b) { return a.serial == b.serial && a.name == b.name; });
     g_owned = std::move(now);
     if (!same) touch();
@@ -550,7 +601,7 @@ void deliver(const Owned& o) {
     const Vehicle v = ownedOut(o.serial);
     if (v.valid() && v == myVehicle()) return say("You are in it");
     if (v.valid() && dist(at(v), at(me())) < 50.f) return say(fmt("Your %s is only %.0f m away", o.name.c_str(), dist(at(v), at(me()))));
-    g_delivery = Delivery{o.serial, o.owner == 0x072B3FF4u || o.owner == 0xD058819Fu ? o.owner : 0, o.key, o.name};
+    g_delivery = Delivery{o.serial, o.owner, o.key, o.name};  // whose: as the app sends it
     g_delivery.recover = o.recover;
     if (g_lastOwned != o.serial) g_lastOwned = o.serial, touch();
     request(o.wrecked || (v.valid() && !VEHICLE::IS_VEHICLE_DRIVEABLE(v, FALSE, FALSE)));
@@ -597,7 +648,7 @@ void callOwned(uint32_t serial) {
 void callMine() {
     if (syncOwned() && !g_owned.empty()) {  // the last one, or else the first in the app's order that is yours
         const uint32_t you = leadNow() == 1 ? 0x072B3FF4u : 0xD058819Fu;
-        auto o = std::find_if(g_owned.begin(), g_owned.end(), [&](const Owned& x) { return x.serial == g_lastOwned && (x.owner == you || !x.owner); });
+        auto o = std::find_if(g_owned.begin(), g_owned.end(), [&](const Owned& x) { return x.serial == g_lastOwned; });
         if (o == g_owned.end()) o = std::find_if(g_owned.begin(), g_owned.end(), [&](const Owned& x) { return x.owner == you && !x.wrecked; });
         if (o == g_owned.end()) o = std::find_if(g_owned.begin(), g_owned.end(), [&](const Owned& x) { return x.owner == you; });
         return callOwned((o == g_owned.end() ? g_owned.front() : *o).serial);

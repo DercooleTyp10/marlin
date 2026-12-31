@@ -62,6 +62,7 @@ int moneyPage() {
     };
     return addPage("Money", {
         std::move(amount),
+        head("Wallet"),
         valued(job("Add to wallet", "Goes into your save. You can carry about $20,000; put more in BuckMe.", [] { if (g_amount) payIn(VH_MONEY_WALLET, "wallet", g_amount); }), shown(VH_MONEY_WALLET)),
         job("Set wallet to amount", "Exactly this much, up or down.", [] {
             const int64_t now = moneyGet(VH_MONEY_WALLET);
@@ -69,6 +70,7 @@ int moneyPage() {
             payIn(VH_MONEY_WALLET, "wallet", g_amount - now);
         }),
         job("Take from wallet", "", [] { if (g_amount) payIn(VH_MONEY_WALLET, "wallet", -g_amount); }),
+        head("Bank and stash"),
         valued(job("Add to BuckMe", "The bank account in the phone, for large amounts.", [] { if (g_amount) payIn(VH_MONEY_CHECKING, "BuckMe account", g_amount); }), shown(VH_MONEY_CHECKING)),
         valued(job("Add to stash", "Jason's stash at home.", [] { if (g_amount) payIn(VH_MONEY_STASH, "stash", g_amount); }), shown(VH_MONEY_STASH)),
     });
@@ -87,13 +89,13 @@ template <size_t N, class F> int shelf(const std::string& title, const ModelRow 
 }
 
 int charactersPage() {
-    std::vector<Row> who{choice("Selecting someone", "What happens when you pick a person or animal below.", &S.personUse, {"Spawns them", "Makes you them"}, nullptr, false)};
+    std::vector<Row> who{choice("Selecting someone", "What happens when you pick a person or animal below.", &S.personUse, {"Spawns them", "Makes you them"}, nullptr, false), head("People and animals")};
     const int people = searchable(shelf("People and animals", kPeople, std::move(who), [](const ModelRow* m) {
         Row r = job(m->name, "", [m] { pickPerson(m); });
         r.id = fmt("person/%llx", (unsigned long long)m->key);
         return r;
     }), "people");
-    std::vector<Row> anims{action("Stop", "", [] { TASK::CLEAR_PED_TASKS(me(), TRUE, FALSE); })};
+    std::vector<Row> anims{action("Stop", "", [] { TASK::CLEAR_PED_TASKS(me(), TRUE, FALSE); }), head("Animations")};
     for (const ScenarioGroup& g : kScenarioGroups) {
         if (g.animal) continue;
         std::vector<Row> rows;
@@ -116,6 +118,7 @@ int charactersPage() {
         choice("How many", "", &S.guardCount, count),
         choice("Weapon", "", &S.guardGun, guns),
         toggle("Unkillable", "For the ones you hire from now on.", &S.guardGod),
+        head("Commands"),
         valued(job("Hire bodyguards", "Up to 7 at once.", spawnGuards), [] { return std::to_string(g_guards.size()); }),
         job("Recruit the nearest person", "Or whoever you aim at.", [] { say(addGuard(nearestPed()) ? "They are with you now" : "No one to recruit, or the squad is full"); }),
         action("Follow me", "", guardsFollow),
@@ -151,14 +154,16 @@ void rebuildOutfits() {
         say(g_looks.back().name + " saved");
         rebuildOutfits();
     }));
+    if (!g_looks.empty()) p.rows.push_back(head("Your outfits"));
     for (const Look& l : g_looks)
-        p.rows.push_back(job(l.name, "R renames it, Delete removes it.", [l] { rememberFirstLook(); say(outfitApply(me(), l.id) ? l.name + " on" : "The game would not put that on you"); }));
+        p.rows.push_back(numbered(job(l.name, "R renames it, Delete removes it.", [l] { rememberFirstLook(); say(outfitApply(me(), l.id) ? l.name + " on" : "The game would not put that on you"); }), size_t(&l - g_looks.data())));
 }
 void rebuildCars() {
     auto& p = g_pages[GARAGE];
     p.rows.clear();
     p.rows.push_back(action("Save this vehicle", "With its paint, wheels and every other part.", [] { saveCar(); rebuildCars(); }));
-    for (const Car& c : g_cars) p.rows.push_back(job(c.name, "R renames it, Delete removes it.", [c] { spawnCar(c); }));
+    if (!g_cars.empty()) p.rows.push_back(head("Saved vehicles"));
+    for (const Car& c : g_cars) p.rows.push_back(numbered(job(c.name, "R renames it, Delete removes it.", [c] { spawnCar(c); }), size_t(&c - g_cars.data())));
 }
 void rebuildLoadouts() {
     auto& p = g_pages[LOADOUTS];
@@ -169,7 +174,8 @@ void rebuildLoadouts() {
         say(fmt("%s saved, %d weapons", l.name.c_str(), int(l.guns.size())));
         g_loadouts.push_back(std::move(l)), touch(), rebuildLoadouts();
     }));
-    for (const Loadout& l : g_loadouts) p.rows.push_back(job(l.name, fmt("%d weapons. R renames it, Delete removes it.", int(l.guns.size())), [l] { giveLoadout(l); }));
+    if (!g_loadouts.empty()) p.rows.push_back(head("Your loadouts"));
+    for (const Loadout& l : g_loadouts) p.rows.push_back(numbered(job(l.name, fmt("%d weapons. R renames it, Delete removes it.", int(l.guns.size())), [l] { giveLoadout(l); }), size_t(&l - g_loadouts.data())));
 }
 void rebuildNear() {
     auto& p = g_pages[NEARBY];
@@ -249,7 +255,7 @@ int objectsPage() {
 }
 int itemsPage() {
     static const int kCount[] = {1, 5, 10, 25, 100};
-    std::vector<Row> top{choice("How many", "", &S.itemCount, {"1", "5", "10", "25", "100"})};
+    std::vector<Row> top{choice("How many", "", &S.itemCount, {"1", "5", "10", "25", "100"}), head("Items")};
     return searchable(shelf("Items", kItem, std::move(top), [](const ModelRow* m) {
         Row r = job(m->name, "Goes into your save.", [m] { say(giveItem(me(), uint32_t(m->key), kCount[S.itemCount]) ? fmt("%s added", m->name) : fmt("The game refused %s (you may have it already)", m->name)); });
         r.id = fmt("item/%08x", uint32_t(m->key));
@@ -349,6 +355,7 @@ int gearboxPage() {
         choice("On a pad", "", &S.padShift, {"Off", "Right and left stick click"}),
         choice("Shift time", "How long the clutch is open while a gear changes.", &S.shiftTime, {"None", "Quick", "Slow"}),
         toggle("First gear when you stop", "Off: you change down yourself, or pull away in a high gear.", &S.gearStop),
+        head("By hand"),
         action("Shift up", "", [] { shift(1); }), action("Shift down", "Refused when the engine would turn too fast.", [] { shift(-1); }),
     });
 }
@@ -357,22 +364,19 @@ void rebuildOwned() {
     auto& p = g_pages[OWNED];
     p.rows.clear();
     p.rows.push_back(action("Call the last one", "", [] { later(callMine); }));
-    const uint32_t you = leadNow() == 1 ? 0x072B3FF4u : 0xD058819Fu;
-    int shown = 0;
-    for (const Owned& o : g_owned) {
-        if (read && o.owner != you) continue;  // these stand behind yours, so a row's number stays right
-        shown++;
-        const uint32_t s = o.serial;
-        p.rows.push_back(valued(job(o.name, std::string(o.owner == 0x072B3FF4u ? "Jason's. " : o.owner == 0xD058819Fu ? "Lucia's. " : "") + (o.wrecked ? "It is wrecked and comes repaired. " : "") + "R renames it.", [s] { callOwned(s); }), slowly([s, broken = o.wrecked] {
-            const Vehicle v = ownedOut(s);
-            if (!v.valid()) return std::string(broken ? "Wrecked" : "Parked");
-            const float d = dist(at(v), at(me()));
-            return v == myVehicle() ? std::string("You are in it") : d < 1000 ? fmt("%.0f m", d) : fmt("%.1f km", d / 1000);
-        })));
-    }
     Row how = choice("How it comes", "Delivered: ScooterBros brings the real one, for $1 and none of your credits. At once: it is put beside you, or a copy when it isn't out in the world.", &S.callAtOnce, {"Delivered", "At once"}, [](int) { touch(); });
     p.rows.push_back(std::move(how));
-    if (!shown) p.rows.push_back(text(read ? "You have no vehicles of your own yet" : "Your vehicles can't be read right now", read ? "" : "Open this page again in a moment, or drive one of them once."));
+    if (!g_owned.empty()) p.rows.push_back(head("Your vehicles"));
+    for (const Owned& o : g_owned) {
+        const uint32_t s = o.serial;
+        p.rows.push_back(numbered(valued(job(o.name, std::string(o.owner == 0x072B3FF4u ? "Jason's. " : o.owner == 0xD058819Fu ? "Lucia's. " : "") + (o.wrecked ? "It is wrecked and comes repaired. " : "") + "R renames it.", [s] { callOwned(s); }), slowly([s, broken = o.wrecked, held = o.recover] {
+            const Vehicle v = ownedOut(s);
+            if (!v.valid()) return std::string(broken ? "Wrecked" : held ? "Impounded" : "Parked");
+            const float d = dist(at(v), at(me()));
+            return v == myVehicle() ? std::string("You are in it") : d < 1000 ? fmt("%.0f m", d) : fmt("%.1f km", d / 1000);
+        })), size_t(&o - g_owned.data())));
+    }
+    if (g_owned.empty()) p.rows.push_back(text(read ? "You have no vehicles of your own yet" : "Your vehicles can't be read right now", read ? "" : "Open this page again in a moment, or drive one of them once."));
 }
 bool showing(int page) { return !g_stack.empty() && std::find(g_stack.begin(), g_stack.end(), page) != g_stack.end(); }
 std::string onText(bool on, const std::string& other = "") { return on ? "On" : other; }
@@ -388,6 +392,7 @@ void rebuildShop() {
     p.rows.push_back(into("Search parts", "Tab does the same.", [] { openSearch(SHOP); }));
     p.rows.push_back(job("Full upgrade", "The best engine, brakes, gearbox, suspension and the rest. Its looks stay.", shopUpgrade));
     p.rows.push_back(job("Back to how it was", "Before the first change you made here.", shopBack));
+    p.rows.push_back(head("Parts"));
     for (const char* g : {"Performance", "Body", "Paint & Wraps", "Wheels & Tires", "Lights", "Windows & Interior", "Police & Emergency", "Plates", "Advanced"}) {
         int n = 0;
         for (auto& [s, ids] : g_shop.slots) n += !strcmp(slotInfo(s)->group, g);
@@ -422,6 +427,7 @@ void rebuildShopSlot() {
     const uint32_t slot = g_shopSlot;
     p.title = slotInfo(slot)->name, p.noun = lower(p.title);
     p.rows.push_back(job("Take off what is on", "", [slot] { shopOff(slot); }));
+    p.rows.push_back(head("Parts"));
     for (uint32_t part : g_shop.slots[slot]) {
         if (has(shopNow(), part)) p.cursor = int(p.rows.size());
         p.rows.push_back(shopRow(slot, part));
@@ -466,6 +472,7 @@ void rebuildGun() {
         else if (std::find(regions.begin(), regions.end(), region) == regions.end()) regions.push_back(region);
     }
     for (const std::string& r : regions) p.rows.push_back(into(r, "Colours and finishes. The game lets each be set once per weapon.", [r] { g_gunRegion = r, openPage(GUNREGION); }));
+    p.rows.push_back(head("Ready-made sets"));
     p.rows.push_back(job("Best handling", "The parts with the most of it.", [] { gunBest(1); }));
     p.rows.push_back(job("Best accuracy", "The parts with the most of it.", [] { gunBest(2); }));
     p.rows.push_back(job("Best range", "The parts with the most of it.", [] { gunBest(3); }));
@@ -489,6 +496,7 @@ void rebuildGunSlot() {
     const GunPart* now = onGun(g_gun, s->slot);
     p.cursor = p.top = 0;
     p.rows.push_back(job(s->finish || s->palette >= 0 ? "The game's own" : "Nothing", "Takes off what is on.", [s] { gunOff(s); }));
+    p.rows.push_back(head(s->finish || s->palette >= 0 ? "Finishes" : "Parts"));
     for (const GunChoice& c : choicesFor(*s)) {
         const bool on = now && now->item == c.item;
         if (on) p.cursor = int(p.rows.size());
@@ -502,8 +510,8 @@ void changingPages() {
         for (auto& [slot, ids] : g_shop.slots) for (uint32_t part : ids) { Row r = shopRow(slot, part); r.hint = slotInfo(slot)->name; out.push_back(std::move(r)); }
         return out;
     };
-    g_pages[SHOPSLOT].all = [] { return std::vector<Row>(g_pages[SHOPSLOT].rows.begin() + 1, g_pages[SHOPSLOT].rows.end()); };
-    g_pages[GUNSLOT].all = [] { return std::vector<Row>(g_pages[GUNSLOT].rows.begin() + 1, g_pages[GUNSLOT].rows.end()); };
+    g_pages[SHOPSLOT].all = [] { return std::vector<Row>(g_pages[SHOPSLOT].rows.begin() + 2, g_pages[SHOPSLOT].rows.end()); };
+    g_pages[GUNSLOT].all = [] { return std::vector<Row>(g_pages[GUNSLOT].rows.begin() + 2, g_pages[GUNSLOT].rows.end()); };
     g_refresh = [] {  // after a job changed something these pages show
         if (showing(SHOP)) rebuildShop();
         if (!showing(GUN)) return;

@@ -36,7 +36,7 @@
 
 namespace {
 
-constexpr const char* kVersion = "1.4.1";
+constexpr const char* kVersion = "1.5";
 HMODULE g_module;
 enum : WORD { XINPUT_UP = 1, XINPUT_DOWN = 2, XINPUT_LEFT = 4, XINPUT_RIGHT = 8, XINPUT_RB = 0x200, XINPUT_A = 0x1000, XINPUT_B = 0x2000 };
 std::string g_status;          // shown in the menu's hint box for a moment
@@ -514,7 +514,7 @@ void jobMain() {
 }
 
 // ---- the menu's rows -------------------------------------------------------------------------------------------
-enum Kind { ACTION, TOGGLE, CHOICE, LINK, TEXT };
+enum Kind { ACTION, TOGGLE, CHOICE, LINK, TEXT, SECTION };  // SECTION: names what comes below it; the cursor passes it by
 struct Row {
     Kind kind = ACTION;
     std::string id, label, hint;
@@ -530,6 +530,7 @@ struct Row {
     int page = -1;                       // LINK: the page, or act opens one
     uint64_t pic = 0;                    // a picture of the game's own
     char picKind = 'v';
+    int item = -1;                       // in a list of your own: which one it is
 };
 struct Page {
     std::string title;
@@ -576,9 +577,15 @@ Row text(std::string label, std::string hint = "") {
     r.kind = TEXT, r.label = std::move(label), r.hint = std::move(hint);
     return r;
 }
+Row head(std::string label) {
+    Row r;
+    r.kind = SECTION, r.label = std::move(label);
+    return r;
+}
+Row numbered(Row r, size_t i) { return r.item = int(i), r; }
 int addPage(std::string title, std::vector<Row> rows, const std::string& scope = "") {
     for (Row& r : rows)
-        if (r.id.empty() && r.kind != LINK && r.kind != TEXT) r.id = (scope.empty() ? title : scope) + "/" + r.label;
+        if (r.id.empty() && r.kind != LINK && r.kind != TEXT && r.kind != SECTION) r.id = (scope.empty() ? title : scope) + "/" + r.label;
     Page p;
     p.title = std::move(title), p.rows = std::move(rows);
     g_pages.push_back(std::move(p));
@@ -754,8 +761,9 @@ void rebuildSpots() {
         say(fmt("Saved as Spot %d", n));
         rebuildSpots();
     }));
+    if (!g_spots.empty()) p.rows.push_back(head("Your spots"));
     for (const Spot& s : g_spots)
-        p.rows.push_back(job(s.name, "R renames it, Delete removes it.", [s] { goTo(vec(s.x, s.y, s.z), s.name); }));
+        p.rows.push_back(numbered(job(s.name, "R renames it, Delete removes it.", [s] { goTo(vec(s.x, s.y, s.z), s.name); }), size_t(&s - g_spots.data())));
 }
 // Two kinds of search. The main one finds options and pages. Each long list (vehicles, places, items, parts...) has its
 // own, which finds only what is in that list.
@@ -792,7 +800,7 @@ const std::vector<Entry>& indexOf(int scope) {
     std::vector<std::string> path{""};
     for (size_t i = 0; i < pages.size(); i++)
         for (const Row& r : g_pages[pages[i]].rows) {
-            if (r.kind == TEXT || listKind(r.id) || (r.kind == LINK && (r.page == SEARCH || (r.page < 0 && !r.label.compare(0, 7, "Search "))))) continue;
+            if (r.kind == TEXT || r.kind == SECTION || listKind(r.id) || (r.kind == LINK && (r.page == SEARCH || (r.page < 0 && !r.label.compare(0, 7, "Search "))))) continue;
             Entry e{lower(r.label), "", r, r.kind == LINK ? 1 : 0};
             e.all = e.label + " " + lower(r.hint + " " + path[i]);
             if (!path[i].empty()) e.row.hint += (r.hint.empty() ? "" : " ") + ("In " + path[i] + ".");
@@ -895,11 +903,13 @@ void build() {
         toggle("God mode", "", &S.god, [](bool on) { if (!on) ENTITY::SET_ENTITY_INVINCIBLE(me(), FALSE), ENTITY::SET_ENTITY_CAN_BE_DAMAGED(me(), TRUE); }),
         action("Heal", "Health and all needs to full.", heal),
         link("Money", money, "Any amount, wallet and bank."),
+        head("Police and people"),
         toggle("Never wanted", "", &S.neverWanted, neverWanted),
         action("Clear wanted level", "", [] { PLAYER::CLEAR_PLAYER_WANTED_LEVEL(me()); say("Wanted level cleared"); }),
         choice("Set wanted level", "Enter applies it.", &stars_, stars, nullptr, false),
         toggle("Police ignore you", "", &S.copsIgnore, [](bool on) { if (!on) PLAYER::SET_POLICE_IGNORE_PLAYER(me(), FALSE); }),
         toggle("Everyone ignores you", "", &S.everyoneIgnores, [](bool on) { if (!on) PLAYER::SET_EVERYONE_IGNORE_PLAYER(me(), FALSE); }),
+        head("Body and movement"),
         choice("Health regeneration", "The game gives none back by itself.", &S.regen, {"Normal", "Slow", "Fast"}),
         toggle("Noclip", "WASD to move, Space and Ctrl for up and down, Shift is faster.", &S.noclip, nullptr, false),
         choice("Noclip speed", "The free camera flies at it too.", &S.flySpeed, nums(kFlySpeeds, "%.0f m/s")),
@@ -949,6 +959,7 @@ void build() {
         toggle("Drive it right away", "Puts you in the driver's seat of what you spawn.", &S.enter),
         toggle("Replace the last one", "A new vehicle takes the place of the last one you spawned.", &S.replace),
         action("Remove spawned vehicles", "All but the one you are in.", removeMine),
+        head("The one you are in"),
         action("Repair and clean", "", repair),
         toggle("Indestructible", "Whatever you drive, for as long as you are in it.", &S.vehGod, [](bool on) { if (!on) {
             Vehicle v = myVehicle();
@@ -976,9 +987,11 @@ void build() {
         }),
         link("Paint and wheels", looks),
         link("Mod shop", SHOP, "Every part the game has for the vehicle you are in."),
+        head("Your vehicles"),
         link("Garage", GARAGE, "Vehicles you saved, with every part."),
         action("Call my vehicle", "ScooterBros brings the one you had last. No phone needed. Good on a hotkey.", [] { later(callMine); }),
         link("My vehicles", OWNED, "All that ScooterBros has. Pick which one comes to you."),
+        head("Driving"),
         link("Gearbox", gearboxPage()),
         link("Speedometer", speedo, "On the map, with the speed limit."),
         link("Auto drive", drive),
@@ -991,11 +1004,12 @@ void build() {
         link("Attachments", GUN, "Parts and finishes for the weapon in your hands."),
         action("Refill ammo", "", refillAmmo),
         link("Loadouts", LOADOUTS, "Sets of weapons you saved."),
+        link("Items", items, "Food, tools, collectibles and more."),
+        head("Shooting"),
         toggle("Infinite ammo", "No reloading either.", &S.ammo, [](bool on) { if (!on) WEAPON::SET_PED_INFINITE_AMMO_CLIP(me(), FALSE); }),
         toggle("One-shot kills", "", &S.oneShot),
         toggle("Explosive bullets", "", &S.explosive),
         choice("Shots also", "What a shot does to what you aim at.", &S.gun, {"Nothing more", "Push", "Lift", "Freeze", "Set on fire", "Delete", "Take you there"}, nullptr, false),
-        link("Items", items, "Food, tools, collectibles and more."),
     });
     const int places = placePages();
     const int teleport = addPage("Teleport", {
@@ -1035,11 +1049,13 @@ void build() {
     const int world = addPage("World", {
         choice("Time", "", &S.hour, hours, [](int h) { CLOCK::SET_CLOCK_TIME(h, 0, 0, FALSE); }, false),
         toggle("Freeze time of day", "", &S.freezeClock, [](bool on) { CLOCK::PAUSE_CLOCK(on, FALSE); }, false),
+        head("Weather"),
         choice("Weather", "Stays until you choose Game default.", &S.weather, weather, [](int) { g_moreWeather = nullptr; setWeather(); }),
         link("More weather", more),
         choice("Rain", "", &S.rain, {"As it is", "None", "Light", "Heavy"}, [](int i) { static const float k[] = {-1.f, 0.f, 0.35f, 1.f}; MISC::SET_RAIN(k[i]); }, false),
         choice("Wind", "", &S.wind, {"As it is", "None", "Breeze", "Strong"}, [](int i) { static const float k[] = {-1.f, 0.f, 5.f, 12.f}; MISC::SET_WIND_SPEED(k[i]); }, false),
         action("Lightning", "", [] { MISC::FORCE_LIGHTNING_FLASH(); }),
+        head("Streets and rules"),
         choice("Game speed", "", &S.slow, nums(kSlow, "x%.2f", "Normal"), nullptr, false),
         choice("Traffic", "", &S.traffic, nums(kDensity, "x%.2f", "Normal")),
         choice("Pedestrians", "", &S.peds, nums(kDensity, "x%.2f", "Normal")),
@@ -1103,7 +1119,7 @@ void use(Row r) {  // a copy: an action may rebuild the page its row is on
     case TOGGLE: flip(r, !*r.on); break;
     case CHOICE: if (r.act) r.act(); else if (r.picked) r.picked(*r.at); else step(r, 1); break;
     case LINK: if (r.act) r.act(); else openPage(r.page); break;
-    case TEXT: break;
+    case TEXT: case SECTION: break;
     }
 }
 void resetAll() {
@@ -1313,7 +1329,9 @@ void openMenu() {
 void move(int by) {
     Page& p = page();
     const int n = int(p.rows.size());
-    if (n) p.cursor = ((p.cursor + by) % n + n) % n;
+    if (!n) return;
+    int tries = n;
+    do p.cursor = ((p.cursor + by) % n + n) % n; while (p.rows[size_t(p.cursor)].kind == SECTION && --tries);
 }
 void nav(Nav n) {
     Page& p = page();
@@ -1424,7 +1442,7 @@ void keyPressed(int vk) {
     } else if (vk == 'H' && !r.id.empty() && !ownList(g_stack.back())) {
         g_bindRow = r.id;
         ask("Press a key for " + r.label + ". Backspace removes it, Esc cancels.");
-    } else if (const int list = g_stack.back(), i = p.cursor - 1; ownList(list) && listName(list, i)) {
+    } else if (const int list = g_stack.back(), i = r.item; ownList(list) && listName(list, i)) {
         if (vk == VK_DELETE) {
             const std::string was = *listName(list, i);
             if (list == SPOTS) g_spots.erase(g_spots.begin() + i);
@@ -1526,6 +1544,7 @@ void pollInput() {
 }
 
 // ---- drawing ---------------------------------------------------------------------------------------------------
+#include "stall.h"
 float g_w = 1920, g_h = 1080, g_k = 1, g_alpha = 0;
 int g_font = 0;
 void screenSize() {
@@ -1547,11 +1566,14 @@ void screenSize() {
 uint32_t rgba(uint32_t rgb, float a) { return rgb << 8 | uint32_t(std::clamp(a * g_alpha, 0.f, 1.f) * 255.f + 0.5f); }
 // Everything below is in pixels of a 1080p screen, times the size setting.
 void box(float x, float y, float w, float h, uint32_t c, float r = 0) {
+    stall::note(x * g_k / g_w, y * g_k / g_h, w * g_k / g_w, h * g_k / g_h);
     if (r > 0) drawGradient(x * g_k / g_w, y * g_k / g_h, w * g_k / g_w, h * g_k / g_h, c, c, 0, r * g_k / g_h, 0);
     else drawRect(x * g_k / g_w, y * g_k / g_h, w * g_k / g_w, h * g_k / g_h, c);
 }
 float width(const std::string& s, float size, int font) { return getTextWidthFont(s.c_str(), size * g_k / g_h, font) * g_w / g_k; }
 void write(const std::string& s, float x, float y, float size, uint32_t c, int align = 0, int font = 0) {
+    const float about = 0.8f * size * float(s.size());  // wide enough for any text
+    stall::note((x - (align == 2 ? about : align == 1 ? about / 2 : 0)) * g_k / g_w, y * g_k / g_h, about * g_k / g_w, size * 1.4f * g_k / g_h);
     drawTextFont(s.c_str(), x * g_k / g_w, y * g_k / g_h, size * g_k / g_h, c, align, font);
 }
 std::string cut(const std::string& s, float size, int font, float room) {
@@ -1616,7 +1638,9 @@ void draw() {
     Page& p = page();
     const int n = int(p.rows.size());
     p.cursor = std::clamp(p.cursor, 0, std::max(0, n - 1));
-    p.top = std::clamp(p.top, std::max(0, p.cursor - SHOWN + 1), p.cursor);
+    if (n && p.rows[size_t(p.cursor)].kind == SECTION) p.cursor += p.cursor + 1 < n ? 1 : -1;  // the list was made anew
+    const int highest = p.cursor && p.rows[size_t(p.cursor - 1)].kind == SECTION ? p.cursor - 1 : p.cursor;  // a heading shows with its first row
+    p.top = std::clamp(p.top, std::max(0, p.cursor - SHOWN + 1), highest);
     p.top = std::clamp(p.top, 0, std::max(0, n - SHOWN));
     const int shown = std::min(n, SHOWN);
     const Row* cur = n ? &p.rows[p.cursor] : nullptr;
@@ -1643,7 +1667,11 @@ void draw() {
         write(q, x + PAD, y + 15, 19, rgba(typed.empty() ? DIM : FG, 1));
         if (now / 500 % 2 == 0) box(x + PAD + (typed.empty() ? -4 : width(q, 19, 0) + 2), y + 18, 1.5f, 20, rgba(accent, 1));
     } else write(cut(p.title, 19, 0, W - 2 * PAD - 60), x + PAD, y + 15, 19, rgba(FG, 1));
-    if (n > SHOWN) write(fmt("%d / %d", p.cursor + 1, n), x + W - PAD, y + 20, 13.5f, rgba(DIM, 1), 2, g_font);
+    if (n > SHOWN) {
+        int of = 0, nth = 0;
+        for (int i = 0; i < n; i++) if (p.rows[size_t(i)].kind != SECTION) of++, nth += i <= p.cursor;
+        write(fmt("%d / %d", nth, of), x + W - PAD, y + 20, 13.5f, rgba(DIM, 1), 2, g_font);
+    }
     box(x + PAD, y + HEAD - 7, W - 2 * PAD, 1, rgba(0xFFFFFF, 0.08f));
 
     // The selected row's highlight glides to where it belongs
@@ -1660,6 +1688,12 @@ void draw() {
         const bool sel = p.top + i == p.cursor;
         const float ry = rows + i * ROW, ty = ry + (ROW - 16 * 1.33f) / 2, right = x + W - PAD - 2;
         float room = W - 2 * PAD - 4;
+        if (r.kind == SECTION) {
+            const float hw = width(r.label, 13, 0);
+            write(r.label, x + PAD + 2, ry + 14, 13, rgba(accent, 0.9f));
+            box(x + PAD + 2 + hw + 10, ry + 23, W - 2 * PAD - hw - 12, 1, rgba(0xFFFFFF, 0.12f));
+            continue;
+        }
         if (r.kind == TOGGLE) {
             const bool on = *r.on;
             box(right - 30, ry + 10, 30, 16, on ? rgba(accent, 1) : rgba(0xFFFFFF, 0.16f), 8);
@@ -1748,8 +1782,18 @@ void drawSpeedo(Vehicle v, float w) {
         box(gx + 4 * k, y + 33 * k, std::max(3 * k, gw * std::min(1.f, g_revs)), 3 * k, rgba(high ? 0xDB2F27 : soft, 1), 1.5f * k);
     }
 }
+// The button that pauses: what is drawn in that very frame would stay on the screen, so nothing is drawn right after it.
+bool pausing() {
+    static ULONGLONG until = 0;
+    VhPad pad{};
+    getPadState(&pad);
+    const bool pressed = (GetAsyncKeyState(VK_ESCAPE) & 0x8000) || pad.buttons & 0x30 || PAD::IS_CONTROL_PRESSED(0, joaat("INPUT_FRONTEND_PAUSE")) || PAD::IS_CONTROL_PRESSED(0, joaat("INPUT_MAP"));
+    if (pressed && !g_open) until = GetTickCount64() + 250;
+    return GetTickCount64() < until;
+}
 void overlays() {
     if (!S.speedo && !S.info && !S.dot && !S.espPeds && !S.espCars) return;
+    if (pausing()) return;
     const float keep = g_alpha;
     const Ped p = me();
     if (!exists(p)) return;
@@ -1829,17 +1873,20 @@ void uiMain() {
     g_font = createFont("Segoe UI", 400, FALSE);
     if (g_font < 0) g_font = 0;
     startKeys();
+    stall::start();
     say(fmt("Marlin %s: %s opens the menu", kVersion, keyName(menuKey()).c_str()));
     for (;; WAIT(0)) {
         pollInput();
         overlays();
         draw();
+        stall::frame();
         if (g_dirty && GetTickCount64() - g_dirtyAt > 1500) g_dirty = false, save();
     }
 }
 // A plugin reload (Insert): stop the thread before its code goes, write what is unsaved, leave the game as it was.
 void onUnload() {
     g_stop = true;
+    stall::end();
     if (g_thread) WaitForSingleObject(g_thread, 1000), CloseHandle(g_thread);
     if (g_dirty) save();
     S.noclip = false;

@@ -43,7 +43,7 @@ With Kerosene running too, Marlin opens on **F1** instead, because Kerosene uses
 Each release has a `SHA256SUMS.txt`. In PowerShell, this should print the value listed there for the file:
 
 ```powershell
-(Get-FileHash .\Marlin-v1.4.1-Windows-x64.zip).Hash.ToLower()
+(Get-FileHash .\Marlin-v1.5-Windows-x64.zip).Hash.ToLower()
 ```
 
 ## Keys
@@ -66,7 +66,6 @@ Settings are kept in `mods\Marlin.ini`. Delete it to start fresh.
 - Speed limits are estimated from the kind of road.
 - A delivery is requested for $1 and without daily credits. **My vehicles > How it comes > At once** puts the car beside you instead.
 - Go back to your own character before missions, and don't save from the pause menu as someone else.
-- The vehicle list and delivery are new and have had little testing in the real game.
 
 ## Build
 
@@ -89,6 +88,7 @@ This writes `Marlin.asi`. Set `VH` if ViceHook's source is somewhere else. The `
 | `src/marlin.cpp` | Core: input, drawing, settings, most actions |
 | `src/features.h` | Characters, objects, sandbox |
 | `src/drive.h` | Gearbox, speed limits, own vehicles, delivery |
+| `src/stall.h` | Hides the drawings while the game is paused |
 | `src/shop.h` | Mod shop and weapon attachments |
 | `src/pages.h` | The menu's pages |
 | `src/data.h`, `parts.h`, `attachments.inc` | Generated name and part tables |

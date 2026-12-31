@@ -2,11 +2,37 @@
 
 All versions of Marlin, newest first. 1.4.1 is the first one published on GitHub.
 
+## 1.5 - 2026-12-31
+
+**Added**
+
+- Section headings. In lists the options stand on top, apart from the vehicles, parts or people below them, and the long pages are divided into groups.
+
+**Fixed**
+
+- The speedometer and everything else Marlin draws disappears while the game is paused.
+
+## 1.4.3 - 2026-12-31
+
+**Fixed**
+
+- My vehicles lists the cars parked at your properties, what the ScooterBros app shows under Garage. Until now only the ones in use were found.
+
+## 1.4.2 - 2026-12-31
+
+**Added**
+
+- Impounded cars are listed, and marked as such.
+
+**Changed**
+
+- My vehicles shows Jason's and Lucia's cars together, in the order of the ScooterBros app.
+
 ## 1.4.1 - 2026-12-31
 
 **Fixed**
 
-- My vehicles lists your parked cars too. 1.4 only found the ones out in the world, usually one each for Jason and Lucia.
+- My vehicles reads the current character's cars from the inventory. Parked cars were still missing; 1.4.3 finds them.
 
 **Changed**
 
