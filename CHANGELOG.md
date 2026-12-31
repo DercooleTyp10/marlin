@@ -7,6 +7,7 @@ All versions of Marlin, newest first. 1.4.1 is the first one published on GitHub
 **Added**
 
 - Section headings. In lists the options stand on top, apart from the vehicles, parts or people below them, and the long pages are divided into groups.
+- Deliveries are free: the $1 ScooterBros takes is paid back, and the daily credits stay.
 
 **Fixed**
 

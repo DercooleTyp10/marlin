@@ -30,7 +30,7 @@ GOOD TO KNOW
   Speed limits are an estimate from the kind of road: the game has no list of them.
   My vehicles lists the vehicles ScooterBros has for you, read from the running game, so none
   has to be driven first. Boats and aircraft are left out, as in the app. Marlin sends the same
-  request as the ScooterBros app, for $1 and none of the daily credits. My vehicles > How it
+  request as the ScooterBros app; the $1 it costs is paid back, the credits stay. My vehicles > How it
   comes > At once puts it beside you instead, or a copy when it is not out in the world.
   A weapon's colours and finishes can be set once each; that is the game's rule.
   Attachments and what you do in the mod shop to your own vehicle can end up in your save.

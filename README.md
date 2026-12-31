@@ -64,7 +64,7 @@ Settings are kept in `mods\Marlin.ini`. Delete it to start fresh.
 ## Good to know
 
 - Speed limits are estimated from the kind of road.
-- A delivery is requested for $1 and without daily credits. **My vehicles > How it comes > At once** puts the car beside you instead.
+- Deliveries are free. ScooterBros takes $1 and Marlin pays it back; daily credits are not used. **My vehicles > How it comes > At once** puts the car beside you instead.
 - Go back to your own character before missions, and don't save from the pause menu as someone else.
 
 ## Build

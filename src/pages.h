@@ -364,7 +364,7 @@ void rebuildOwned() {
     auto& p = g_pages[OWNED];
     p.rows.clear();
     p.rows.push_back(action("Call the last one", "", [] { later(callMine); }));
-    Row how = choice("How it comes", "Delivered: ScooterBros brings the real one, for $1 and none of your credits. At once: it is put beside you, or a copy when it isn't out in the world.", &S.callAtOnce, {"Delivered", "At once"}, [](int) { touch(); });
+    Row how = choice("How it comes", "Delivered: ScooterBros brings the real one, free: Marlin pays its $1 back, and your credits stay. At once: it is put beside you, or a copy when it isn't out in the world.", &S.callAtOnce, {"Delivered", "At once"}, [](int) { touch(); });
     p.rows.push_back(std::move(how));
     if (!g_owned.empty()) p.rows.push_back(head("Your vehicles"));
     for (const Owned& o : g_owned) {

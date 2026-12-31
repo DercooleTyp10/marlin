@@ -579,11 +579,32 @@ void sendRequest(const Request& q) {
     vh::invoke<void>(0xE220C2324E227F3Cull, reinterpret_cast<Any>(&data), reinterpret_cast<Any>(object), reinterpret_cast<Any>(players));
 }
 struct Delivery { uint32_t serial = 0, owner = 0; uint64_t model = 0; std::string name; ULONGLONG since = 0; bool wrecked = false, recover = false; Vector3 from{}; } g_delivery;
+// The dollar comes back. At $0 the service takes one of the day's credits, so there is no request that costs nothing: this
+// one asks for $1 and pays it back into the account it left, once for each delivery.
+struct Payback { ULONGLONG until = 0; int64_t had[2] = {-1, -1}; } g_payback;
+constexpr int kPays[] = {VH_MONEY_WALLET, VH_MONEY_CHECKING};
+void expectCharge() {
+    g_payback.until = GetTickCount64() + 100000;
+    for (int i = 0; i < 2; i++) g_payback.had[i] = moneyGet(kPays[i]);
+}
+void tickPayback() {
+    if (!g_payback.until) return;
+    if (GetTickCount64() > g_payback.until) return g_payback.until = 0, logf("delivery: no charge seen");
+    for (int i = 0; i < 2; i++) {
+        const int64_t now = moneyGet(kPays[i]), had = g_payback.had[i];
+        if (now >= 0) g_payback.had[i] = now;
+        if (had < 1 || now != had - 1) continue;
+        g_payback.until = 0;
+        const int which = kPays[i];
+        return later([which] { logf(fmt("delivery: $1 taken from the %s, %s", which == VH_MONEY_WALLET ? "wallet" : "BuckMe account", moneyAdd(which, 1) ? "paid back" : "could not be paid back")); });
+    }
+}
 void request(bool wrecked) {
     g_delivery.wrecked = wrecked, g_delivery.since = GetTickCount64();
     Request q{};
     q.serial = g_delivery.serial, q.owner = g_delivery.owner, q.model = g_delivery.model, q.price = 1, q.repair = 1;
     q.wrecked = wrecked, q.recover = wrecked || g_delivery.recover;
+    if (!g_payback.until) expectCharge();
     sendRequest(q);
     logf(fmt("delivery: asked for %s (%08X)%s", g_delivery.name.c_str(), q.serial, wrecked ? " as a wreck" : ""));
 }
@@ -610,12 +631,15 @@ void deliver(const Owned& o) {
 void tickDelivery() {  // in heldMain
     static ULONGLONG next = 0;
     const ULONGLONG now = GetTickCount64();
-    if (!g_delivery.serial || now < next) return;
-    next = now + 700;
+    if (now < next) return;
+    next = now + 300;
+    tickPayback();
+    if (!g_delivery.serial) return;
     const Vehicle v = ownedOut(g_delivery.serial);
     if (v.valid() && dist(at(v), at(me())) < 60.f) {
         logf(fmt("delivery: %s is here after %.0f s", g_delivery.name.c_str(), double(now - g_delivery.since) / 1000));
         say(fmt("Your %s is here", g_delivery.name.c_str()));
+        if (g_payback.until) g_payback.until = std::min(g_payback.until, now + 15000);  // the charge follows within moments
         g_delivery = Delivery{};
     } else if (now - g_delivery.since > 45000) {
         if (const float d = v.valid() ? dist(at(v), at(me())) : 1e9f; d < 300.f) {  // left at the nearest road
