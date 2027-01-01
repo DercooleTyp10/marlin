@@ -2,7 +2,7 @@
 
 [![Build](https://github.com/DercooleTyp10/marlin/actions/workflows/build.yml/badge.svg)](https://github.com/DercooleTyp10/marlin/actions/workflows/build.yml)
 
-A small, quiet mod menu for GTA VI's story mode. It is a plugin for [ViceHook](https://github.com/0x000NULL/vicehook).
+A small, quiet mod menu for GTA VI's story mode. It is a plugin for [ViceHook](https://github.com/0x000NULL/vicehook) and needs only one file from it, `ViceHook.dll`.
 
 ![Marlin's search, mod shop, weapon attachments and speedometer](docs/preview.png)
 
@@ -32,15 +32,15 @@ Choose between gauges, the small speedometer or both under **Vehicle > Speedomet
 ## Requirements
 
 - GTA VI **1.0.2.1** (build 1794606036). Features that depend on game addresses turn themselves off on any other build.
-- [ViceHook](https://github.com/0x000NULL/vicehook) **0.28.1** or newer
+- `ViceHook.dll` from [ViceHook](https://github.com/0x000NULL/vicehook/releases/latest) **0.28.1** or newer. Nothing else from ViceHook is needed: no installer, no ViceMenu, no loader
 
 Marlin is for **story mode only**.
 
 ## Install
 
-1. Install ViceHook.
+1. Download the [ViceHook](https://github.com/0x000NULL/vicehook/releases/latest) zip for Windows and copy only `bin\ViceHook.dll` into the `mods` folder beside `vodka.exe`. Skip its `install.bat`: that also sets up a second menu. If you already have a `ViceHook.dll` there, keep it if it is 0.28.1 or newer.
 2. Download `Marlin-…-Windows-x64.zip` from the [latest release](https://github.com/DercooleTyp10/marlin/releases/latest). It is ready to use; nothing has to be compiled.
-3. Unzip it into the `mods` folder next to ViceHook, so that `Marlin.asi` is directly in `mods`. In the VODKA launcher, switch on ViceHook and Marlin under **Mods**.
+3. Unzip it into the same `mods` folder, so that `Marlin.asi` is right beside `ViceHook.dll`. In the VODKA launcher, switch on ViceHook and Marlin under **Mods**.
 4. Start the story and press **F4**.
 
 **Back up your save first.** Money, attachments and changes to your own vehicles can end up in it.

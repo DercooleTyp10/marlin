@@ -13,9 +13,10 @@ print(f"""## What's new
 
 ## Install
 
-1. Get [ViceHook](https://github.com/0x000NULL/vicehook) 0.28.1 or newer.
-2. Unzip `Marlin-{tag}-Windows-x64.zip` into the `mods` folder next to it.
-3. Start the story and press F4.
+1. From the [ViceHook](https://github.com/0x000NULL/vicehook/releases/latest) zip (0.28.1 or newer), copy only `bin\\ViceHook.dll` into the `mods` folder beside `vodka.exe`. You don't need its installer or anything else in it.
+2. Unzip `Marlin-{tag}-Windows-x64.zip` into the same folder.
+3. In the VODKA launcher, switch on ViceHook and Marlin under **Mods**.
+4. Start the story and press F4.
 
 Back up your save first. Game version 1.0.2.1, story mode only.
 
