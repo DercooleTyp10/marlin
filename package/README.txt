@@ -3,8 +3,7 @@ Marlin 1.6 - a small story-mode menu for GTA VI on VODKA
 TURN IT ON
   Marlin.asi and ViceHook.dll (0.28.1 or newer) go side by side in the mods folder. From ViceHook's
   download that is the only file you need, bin\ViceHook.dll: not its installer, menu or loader.
-  Launcher > Mods: switch on ViceHook and Marlin. Leave Kerosene off, or keep both:
-  Marlin then opens on F1, because Kerosene uses F4.
+  Launcher > Mods: switch on ViceHook and Marlin.
 
 KEYS
   F4               open / close (RB + d-pad Left on a pad)
