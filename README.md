@@ -50,7 +50,7 @@ Marlin is for **story mode only**.
 Each release has a `SHA256SUMS.txt`. In PowerShell, this should print the value listed there for the file:
 
 ```powershell
-(Get-FileHash .\Marlin-v1.6-Windows-x64.zip).Hash.ToLower()
+(Get-FileHash .\Marlin-v1.9-Windows-x64.zip).Hash.ToLower()
 ```
 
 ## Keys
