@@ -2,12 +2,14 @@
 // Two things the registry leaves open are agreed on here:
 //   the OPTIONS of an action or a toggle are its hint; an INFO item whose OPTIONS are "heading" is a heading, and one
 //   without any text isn't shown;
+//   an INFO item whose OPTIONS are "version" isn't a row: it stands in the menu's bottom line, after Marlin's own version;
 //   the event "menu_item_text", {"page":1,"item":2,"text":"..."}, changes what an item says from then on.
 #pragma once
 
 struct Addon { int id, page; };  // the registry's page, and the one here
 std::vector<Addon> g_addons;
 std::map<std::pair<int, int>, std::string> g_addonText;  // what an event changed
+std::map<int, std::string> g_addonVersions;  // by the registry's page
 bool g_addonsNew = false;
 std::deque<bool> g_addonOn;
 
@@ -56,6 +58,7 @@ std::vector<Row> addonRows(int id, const std::string& title) {
             if (r.page < 0) continue;
         } else {
             if (t.find_first_not_of(' ') == std::string::npos) continue;
+            if (!strcmp(options, "version")) { g_addonVersions[id] = t; continue; }
             r = !strcmp(options, "heading") ? head(t) : text(t);
         }
         if (r.kind != LINK && r.kind != TEXT && r.kind != SECTION) r.id = title + "/" + label;
@@ -90,7 +93,7 @@ void tickAddons() {
             }
         if (!linked) top.push_back(ids[i]);
     }
-    g_addonOn.clear();
+    g_addonOn.clear(), g_addonVersions.clear();
     for (const Addon& a : g_addons) {
         Page& p = g_pages[size_t(a.page)];
         const std::string was = p.rows.empty() ? "" : p.rows[size_t(p.cursor)].id;

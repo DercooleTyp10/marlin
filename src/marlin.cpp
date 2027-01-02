@@ -37,7 +37,7 @@
 
 namespace {
 
-constexpr const char* kVersion = "1.7";
+constexpr const char* kVersion = "1.8";
 HMODULE g_module;
 enum : WORD { XINPUT_UP = 1, XINPUT_DOWN = 2, XINPUT_LEFT = 4, XINPUT_RIGHT = 8, XINPUT_RB = 0x200, XINPUT_A = 0x1000, XINPUT_B = 0x2000 };
 std::string g_status;          // shown in the menu's hint box for a moment
@@ -1666,7 +1666,11 @@ void draw() {
 
     const float x = S.side ? g_w / g_k - W - 36 : 36, y = 36;
     const float rows = y + HEAD, body = HEAD + shown * ROW + GAP;
-    box(x, y, W, body + hintH, rgba(BG, 0.94f), 10);
+    constexpr float FOOT = 21;  // which version this is
+    box(x, y, W, body + hintH + FOOT, rgba(BG, 0.94f), 10);
+    std::string versions = fmt("Marlin %s", kVersion);
+    for (const auto& [id, v] : g_addonVersions) versions += "  \xC2\xB7  " + v;
+    write(cut(versions, 11, g_font, W - 2 * PAD), x + W - PAD, y + body + hintH + 1, 11, rgba(DIM, 0.75f), 2, g_font);
 
     // Title
     if (onSearch() || g_input.on) {
@@ -1738,7 +1742,14 @@ void draw() {
         box(x + PAD, y + body, W - 2 * PAD, 1, rgba(0xFFFFFF, 0.08f));
         for (size_t i = 0; i < lines.size(); i++) write(lines[i], x + PAD + 2, y + body + 9 + 19 * i, 14, rgba(note ? FG : DIM, 1), 0, g_font);
     }
-    if (cur) drawPicture(*cur, S.side ? x - 316 - 10 : x + W + 10, y);
+    if (cur && cur->id.size() > 15 && cur->id.compare(cur->id.size() - 15, 15, "Call my vehicle") == 0) {  // the one that would come
+        static ULONGLONG next = 0;
+        static uint64_t pic = 0;
+        if (now >= next) { next = now + 3000, syncOwned(); const Owned* o = nextToCall(); pic = o ? pictureOf(vm::native::vehicles, o->key) : 0; }
+        Row r = *cur;
+        r.pic = pic;
+        drawPicture(r, S.side ? x - 316 - 10 : x + W + 10, y);
+    } else if (cur) drawPicture(*cur, S.side ? x - 316 - 10 : x + W + 10, y);
 }
 
 // ---- overlays: over the game, menu open or not -----------------------------------------------------------------

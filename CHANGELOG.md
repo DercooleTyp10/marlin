@@ -2,6 +2,13 @@
 
 All versions of Marlin, newest first. 1.4.1 is the first one published on GitHub.
 
+## 1.8 - 2027-01-02
+
+**Added**
+
+- My vehicles, Call my vehicle and the Garage show a picture of the car.
+- The menu's bottom line says which version this is. Plugins with a page of their own can put theirs there too.
+
 ## 1.7 - 2027-01-01
 
 **Added**

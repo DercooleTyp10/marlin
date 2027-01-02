@@ -708,14 +708,16 @@ void callOwned(uint32_t serial) {
     g_mine.push_back(v);
     say(fmt("Your %s was not out, so this is a copy with the same parts", c.name.c_str()));
 }
+const Owned* nextToCall() {  // the last one, or else the first in the app's order that is yours
+    if (g_owned.empty()) return nullptr;
+    const uint32_t you = leadNow() == 1 ? 0x072B3FF4u : 0xD058819Fu;
+    auto o = std::find_if(g_owned.begin(), g_owned.end(), [&](const Owned& x) { return x.serial == g_lastOwned; });
+    if (o == g_owned.end()) o = std::find_if(g_owned.begin(), g_owned.end(), [&](const Owned& x) { return x.owner == you && !x.wrecked; });
+    if (o == g_owned.end()) o = std::find_if(g_owned.begin(), g_owned.end(), [&](const Owned& x) { return x.owner == you; });
+    return o == g_owned.end() ? &g_owned.front() : &*o;
+}
 void callMine() {
-    if (syncOwned() && !g_owned.empty()) {  // the last one, or else the first in the app's order that is yours
-        const uint32_t you = leadNow() == 1 ? 0x072B3FF4u : 0xD058819Fu;
-        auto o = std::find_if(g_owned.begin(), g_owned.end(), [&](const Owned& x) { return x.serial == g_lastOwned; });
-        if (o == g_owned.end()) o = std::find_if(g_owned.begin(), g_owned.end(), [&](const Owned& x) { return x.owner == you && !x.wrecked; });
-        if (o == g_owned.end()) o = std::find_if(g_owned.begin(), g_owned.end(), [&](const Owned& x) { return x.owner == you; });
-        return callOwned((o == g_owned.end() ? g_owned.front() : *o).serial);
-    }
+    if (syncOwned() && !g_owned.empty()) return callOwned(nextToCall()->serial);
     uint32_t best = 0;
     float d = 1e9f;
     const Vector3 here = at(me());

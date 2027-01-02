@@ -163,7 +163,7 @@ void rebuildCars() {
     p.rows.clear();
     p.rows.push_back(action("Save this vehicle", "With its paint, wheels and every other part.", [] { saveCar(); rebuildCars(); }));
     if (!g_cars.empty()) p.rows.push_back(head("Saved vehicles"));
-    for (const Car& c : g_cars) p.rows.push_back(numbered(job(c.name, "R renames it, Delete removes it.", [c] { spawnCar(c); }), size_t(&c - g_cars.data())));
+    for (const Car& c : g_cars) p.rows.push_back(numbered(job(c.name, "R renames it, Delete removes it.", [c] { spawnCar(c); }), size_t(&c - g_cars.data()))), p.rows.back().pic = pictureOf(vm::native::vehicles, c.key);
 }
 void rebuildLoadouts() {
     auto& p = g_pages[LOADOUTS];
@@ -373,7 +373,9 @@ void rebuildOwned() {
     const bool read = syncOwned();
     auto& p = g_pages[OWNED];
     p.rows.clear();
-    p.rows.push_back(action("Call the last one", "", [] { later(callMine); }));
+    const Owned* last = nextToCall();
+    p.rows.push_back(action("Call the last one", last ? "Your " + last->name + "." : "", [] { later(callMine); }));
+    if (last) p.rows.back().pic = pictureOf(vm::native::vehicles, last->key);
     Row how = choice("How it comes", "Delivered: ScooterBros brings the real one, free: Marlin pays its $1 back, and your credits stay. At once: it is put beside you, or a copy when it isn't out in the world.", &S.callAtOnce, {"Delivered", "At once"}, [](int) { touch(); });
     p.rows.push_back(std::move(how));
     if (!g_owned.empty()) p.rows.push_back(head("Your vehicles"));
@@ -385,6 +387,7 @@ void rebuildOwned() {
             const float d = dist(at(v), at(me()));
             return v == myVehicle() ? std::string("You are in it") : d < 1000 ? fmt("%.0f m", d) : fmt("%.1f km", d / 1000);
         })), size_t(&o - g_owned.data())));
+        p.rows.back().pic = pictureOf(vm::native::vehicles, o.key);
     }
     if (g_owned.empty()) p.rows.push_back(text(read ? "You have no vehicles of your own yet" : "Your vehicles can't be read right now", read ? "" : "Open this page again in a moment, or drive one of them once."));
 }

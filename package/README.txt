@@ -1,4 +1,4 @@
-Marlin 1.7 - a small story-mode menu for GTA VI on VODKA
+Marlin 1.8 - a small story-mode menu for GTA VI on VODKA
 
 TURN IT ON
   Marlin.asi and ViceHook.dll (0.28.1 or newer) go side by side in the mods folder. From ViceHook's
