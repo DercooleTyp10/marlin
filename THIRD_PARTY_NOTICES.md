@@ -12,7 +12,7 @@ ViceHook's `natives.h` is adapted from the GTA VI NativeDB of ScriptHook VI (`mo
 ## Kerosene (MIT)
 
 https://github.com/ACDevkit/Kerosene, Copyright (c) 2026 ACDevkit and the Kerosene contributors (https://kerosene.gg).
-The names of vehicles, people, objects, items, parts and slots (`src/data.h`, `src/parts.h`, `src/attachments.inc`), and how the gearbox, weapon parts, script memory and several other features work. The way weapon parts are added is by Maxello1.
+The names of vehicles, people, objects, items, parts and slots (`src/data.h`, `src/parts.h`, `src/attachments.inc`), and how the gearbox, weapon parts, script memory, criminal profiles, the relationship, trackers and several other features work. The way weapon parts are added is by Maxello1.
 
 ## GTA VI Landmarks Data (CC BY 4.0)
 

@@ -2,6 +2,14 @@
 
 All versions of Marlin, newest first. 1.4.1 is the first one published on GitHub.
 
+## 1.9 - 2027-01-02
+
+**Added**
+
+- Player > Reputation: Jason's and Lucia's criminal profile, from Professional to Irredeemable, and their relationship from 0 to 100. Each can be kept where it is. They go into the save.
+- Vehicle > No trackers: what you spawn comes without one. On from the start.
+- Vehicle > Remove the tracker, for the vehicle you are in.
+
 ## 1.8 - 2027-01-02
 
 **Added**

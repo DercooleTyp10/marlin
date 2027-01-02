@@ -37,7 +37,7 @@
 
 namespace {
 
-constexpr const char* kVersion = "1.8";
+constexpr const char* kVersion = "1.9";
 HMODULE g_module;
 enum : WORD { XINPUT_UP = 1, XINPUT_DOWN = 2, XINPUT_LEFT = 4, XINPUT_RIGHT = 8, XINPUT_RB = 0x200, XINPUT_A = 0x1000, XINPUT_B = 0x2000 };
 std::string g_status;          // shown in the menu's hint box for a moment
@@ -112,7 +112,7 @@ struct State {
     bool ammo, oneShot, explosive;
     bool vehGod, seatbelt, vehFly;
     int power;
-    bool enter = true, replace = true;
+    bool enter = true, replace = true, noTrackers = true;
     int weather, hour = 12, traffic, peds, slow, gravity;
     bool freezeClock;
     int personUse, guardCount = 1, guardGun, regen, gun, itemCount, reach = 1, driveSpeed = 1;
@@ -286,6 +286,7 @@ void repair() {
 }
 std::deque<Vehicle> g_mine;  // vehicles spawned here, oldest first
 bool bigVehicle(const std::string& c) { return c == "Planes" || c == "Helicopters" || c == "Boats" || c == "Industrial & Utility" || c == "Trailers & Trains"; }
+void untrack(const Vehicle& v, bool tell);
 Vehicle spawnAny(uint64_t key, const char* name, bool big) {
     const Vehicle was = myVehicle();
     const Entity from = was.valid() ? was : me();
@@ -311,6 +312,7 @@ Vehicle spawnAny(uint64_t key, const char* name, bool big) {
         if (old != myVehicle()) removeEntity(old), g_mine.erase(std::remove(g_mine.begin(), g_mine.end(), old), g_mine.end());
     }
     g_mine.push_back(v);
+    if (S.noTrackers) untrack(v, false);
     say(fmt("%s spawned", name));
     return v;
 }
@@ -423,6 +425,7 @@ void setWeather() {
 Ped g_ped;
 Vehicle g_veh;
 bool g_slowed = false;
+void tickStanding();
 void heldMain() {
     ULONGLONG slowAt = 0, weatherAt = 0;
     bool jumped = false;
@@ -437,7 +440,7 @@ void heldMain() {
         }
         const Vehicle v = myVehicle();
         if (v != g_veh) undoVehicle(g_veh), g_veh = v, slowAt = 0;
-        tickBox(v), tickLimit(v), tickOwned(v), tickDelivery();
+        tickBox(v), tickLimit(v), tickOwned(v), tickDelivery(), tickStanding();
         tickNoclip();
         tickFallGuard(p);
         tickCam(p);
@@ -614,6 +617,7 @@ template <size_t N, class F> uint64_t pictureOf(const vm::native::Binding (&rows
 }
 
 #include "pages.h"
+#include "standing.h"
 
 int vehiclePages() {
     std::vector<Row> top;
@@ -903,11 +907,12 @@ void build() {
     for (auto& w : kWeather) weather.push_back(w.label);
     static int stars_ = 0;
     changingPages();
-    const int money = moneyPage();
+    const int money = moneyPage(), reputation = standingPage();
     const int player = addPage("Player", {
         toggle("God mode", "", &S.god, [](bool on) { if (!on) ENTITY::SET_ENTITY_INVINCIBLE(me(), FALSE), ENTITY::SET_ENTITY_CAN_BE_DAMAGED(me(), TRUE); }),
         action("Heal", "Health and all needs to full.", heal),
         link("Money", money, "Any amount, wallet and bank."),
+        link("Reputation", reputation, "Jason's and Lucia's profile, from Professional to Irredeemable, and their relationship."),
         head("Police and people"),
         toggle("Never wanted", "", &S.neverWanted, neverWanted),
         action("Clear wanted level", "", [] { PLAYER::CLEAR_PLAYER_WANTED_LEVEL(me()); say("Wanted level cleared"); }),
@@ -963,9 +968,11 @@ void build() {
         link("Spawn vehicle", spawn),
         toggle("Drive it right away", "Puts you in the driver's seat of what you spawn.", &S.enter),
         toggle("Replace the last one", "A new vehicle takes the place of the last one you spawned.", &S.replace),
+        toggle("No trackers", "What you spawn comes without one, so nobody can follow it.", &S.noTrackers),
         action("Remove spawned vehicles", "All but the one you are in.", removeMine),
         head("The one you are in"),
         action("Repair and clean", "", repair),
+        action("Remove the tracker", "", [] { Vehicle v; if (needVehicle(&v)) untrack(v, true); }),
         toggle("Indestructible", "Whatever you drive, for as long as you are in it.", &S.vehGod, [](bool on) { if (!on) {
             Vehicle v = myVehicle();
             if (v.valid()) ENTITY::SET_ENTITY_INVINCIBLE(v, FALSE), VEHICLE::SET_VEHICLE_CAN_BE_VISIBLY_DAMAGED(v, TRUE), VEHICLE::SET_VEHICLE_TYRES_CAN_BURST(v, TRUE);
@@ -1132,7 +1139,7 @@ void use(Row r) {  // a copy: an action may rebuild the page its row is on
 void resetAll() {
     for (size_t i = FIXED; i < g_pages.size(); i++)
         for (Row& r : g_pages[i].rows) {
-            if (r.kind == TOGGLE && r.on != &S.enter && r.on != &S.replace && r.on != &S.pictures && r.on != &S.remember && r.on != &S.guardGod && r.on != &S.limit) flip(r, false);
+            if (r.kind == TOGGLE && r.on != &S.enter && r.on != &S.replace && r.on != &S.noTrackers && r.on != &S.pictures && r.on != &S.remember && r.on != &S.guardGod && r.on != &S.limit) flip(r, false);
             for (int* c : {&S.run, &S.power, &S.weather, &S.slow, &S.traffic, &S.peds, &S.gravity, &S.regen, &S.gun, &S.rain, &S.wind, &S.manual})
                 if (r.kind == CHOICE && r.at == c && *c) { *c = 0; if (r.picked) r.picked(0); }
         }
@@ -1242,7 +1249,7 @@ void load() {
             const auto it = r.keep ? set.find(r.id) : set.end();
             if (it == set.end()) continue;
             // Preferences always come back; what changes the game only with Remember switches on.
-            const bool pref = !r.id.compare(0, 9, "Settings/") || r.on == &S.enter || r.on == &S.replace || r.at == &S.flySpeed || r.on == &S.guardGod || r.at == &S.guardCount || r.at == &S.guardGun ||
+            const bool pref = !r.id.compare(0, 9, "Settings/") || r.on == &S.enter || r.on == &S.replace || r.on == &S.noTrackers || r.at == &S.flySpeed || r.on == &S.guardGod || r.at == &S.guardCount || r.at == &S.guardGun ||
                               r.at == &S.itemCount || r.at == &S.reach || r.at == &S.driveSpeed || r.at == &S.mph || r.on == &S.speedo || r.on == &S.limit || r.at == &S.stopGear || r.at == &S.speedAt || r.at == &S.speedLook || r.at == &S.mapSize ||
                               r.at == &S.speedShow || r.at == &S.dashAt || r.at == &S.dashLook || r.at == &S.dashSize || r.at == &S.speedSize || r.at == &S.shiftTime || r.at == &S.padShift;
             if (!pref && !remember) continue;

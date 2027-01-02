@@ -10,7 +10,7 @@ A small, quiet mod menu for GTA VI's story mode. It is a plugin for [ViceHook](h
 
 ## Features
 
-- **Player:** god mode, stamina, noclip, wanted level, and any amount of money
+- **Player:** god mode, stamina, noclip, wanted level, any amount of money, and how the game rates Jason and Lucia
 - **Characters:** become or spawn anyone, with bodyguards, animations and clothes
 - **Vehicles:** spawning, a full mod shop, a garage for saved builds, and auto drive
 - **Your own vehicles:** a list of every car the ScooterBros app has for you; pick one and it is delivered
@@ -43,7 +43,7 @@ Marlin is for **story mode only**.
 3. Unzip it into the same `mods` folder, so that `Marlin.asi` is right beside `ViceHook.dll`. In the VODKA launcher, switch on ViceHook and Marlin under **Mods**.
 4. Start the story and press **F4**.
 
-**Back up your save first.** Money, attachments and changes to your own vehicles can end up in it.
+**Back up your save first.** Money, reputation, attachments and changes to your own vehicles can end up in it.
 
 ### Check a download
 
@@ -100,6 +100,7 @@ This writes `Marlin.asi`. Set `VH` if ViceHook's source is somewhere else. The `
 | `src/dash.h`, `dash_cars.h` | The gauges' painter, the designs and which car has which |
 | `src/shop.h` | Mod shop and weapon attachments |
 | `src/pages.h` | The menu's pages |
+| `src/standing.h` | Criminal profiles, the relationship, trackers |
 | `src/addons.h` | Pages of other ViceHook plugins |
 | `src/data.h`, `parts.h`, `attachments.inc`, `fonts.inc` | Generated name and part tables, typefaces |
 | `tools/` | Scripts that generate `data.h`, `parts.h`, `fonts.inc` and the release notes |

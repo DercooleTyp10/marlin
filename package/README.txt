@@ -1,4 +1,4 @@
-Marlin 1.8 - a small story-mode menu for GTA VI on VODKA
+Marlin 1.9 - a small story-mode menu for GTA VI on VODKA
 
 TURN IT ON
   Marlin.asi and ViceHook.dll (0.28.1 or newer) go side by side in the mods folder. From ViceHook's
@@ -16,6 +16,7 @@ KEYS
 
 WHERE THINGS ARE
   Player > Money             any amount: wallet, BuckMe, stash (these go into your save)
+  Player > Reputation        Jason's and Lucia's profile and their relationship (these too)
   Characters                 spawn or become anyone, bodyguards, animations, clothes
   Vehicle > Mod shop         every part for the vehicle you are in; can put it back as it was
   Vehicle > Call my vehicle  ScooterBros brings one of your own (My vehicles picks which one, and how)
