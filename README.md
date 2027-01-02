@@ -100,6 +100,7 @@ This writes `Marlin.asi`. Set `VH` if ViceHook's source is somewhere else. The `
 | `src/dash.h`, `dash_cars.h` | The gauges' painter, the designs and which car has which |
 | `src/shop.h` | Mod shop and weapon attachments |
 | `src/pages.h` | The menu's pages |
+| `src/addons.h` | Pages of other ViceHook plugins |
 | `src/data.h`, `parts.h`, `attachments.inc`, `fonts.inc` | Generated name and part tables, typefaces |
 | `tools/` | Scripts that generate `data.h`, `parts.h`, `fonts.inc` and the release notes |
 | `package/` | The readme shipped with a release |

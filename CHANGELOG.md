@@ -2,6 +2,12 @@
 
 All versions of Marlin, newest first. 1.4.1 is the first one published on GitHub.
 
+## 1.7 - 2027-01-01
+
+**Added**
+
+- Pages of other ViceHook plugins stand in Marlin's main menu, before Settings, and work with its keys, search and hotkeys.
+
 ## 1.6 - 2027-01-01
 
 **Added**

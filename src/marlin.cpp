@@ -37,7 +37,7 @@
 
 namespace {
 
-constexpr const char* kVersion = "1.6";
+constexpr const char* kVersion = "1.7";
 HMODULE g_module;
 enum : WORD { XINPUT_UP = 1, XINPUT_DOWN = 2, XINPUT_LEFT = 4, XINPUT_RIGHT = 8, XINPUT_RB = 0x200, XINPUT_A = 0x1000, XINPUT_B = 0x2000 };
 std::string g_status;          // shown in the menu's hint box for a moment
@@ -787,8 +787,10 @@ void under(int page, const std::string& where, std::vector<Entry>& out, bool top
         out.push_back(std::move(e));
     }
 }
+bool g_indexStale = false;  // a page came or went: the index is made again
 const std::vector<Entry>& indexOf(int scope) {
     static std::map<int, std::vector<Entry>> kept;
+    if (g_indexStale) kept.clear(), g_indexStale = false;
     static std::vector<Entry> passing;  // of a page that changes
     if (g_pages[scope].all) {
         passing.clear();
@@ -1099,6 +1101,8 @@ void build() {
                           link("Teleport", teleport), link("World", world), link("Objects", objects), link("Sandbox", sandbox),
                           link("Camera and overlays", view), link("Settings", settings)};
 }
+
+#include "addons.h"
 
 // ---- using a row -----------------------------------------------------------------------------------------------
 void flip(const Row& r, bool on) {
@@ -1880,10 +1884,12 @@ void uiMain() {
     load();
     g_font = createFont("Segoe UI", 400, FALSE);
     if (g_font < 0) g_font = 0;
+    eventSubscribe(g_module, "menu_item_text", onAddonText, nullptr);
     startKeys();
     stall::start();
     say(fmt("Marlin %s: %s opens the menu", kVersion, keyName(menuKey()).c_str()));
     for (;; WAIT(0)) {
+        tickAddons();
         pollInput();
         overlays();
         draw();
